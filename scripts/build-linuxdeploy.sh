@@ -10,7 +10,7 @@ sudo apt install -y libglib2.0-dev libcurl4-openssl-dev
 (
   git clone https://github.com/AppImage/appimagetool
   cd appimagetool &&
-  git checkout 07aa21f &&
+  git checkout 11d54c9 &&
   git submodule update --init --recursive &&
   cmake -G Ninja -D USE_CCACHE=OFF . &&
   ninja &&
@@ -21,7 +21,7 @@ sudo apt install -y libglib2.0-dev libcurl4-openssl-dev
 (
   git clone https://github.com/linuxdeploy/linuxdeploy
   cd linuxdeploy &&
-  git checkout cc7b864 &&
+  git checkout 07333c6 &&
   git submodule update --init --recursive &&
   cmake -G Ninja -D USE_CCACHE=OFF . &&
   ninja &&
@@ -33,7 +33,7 @@ sudo apt install -y libglib2.0-dev libcurl4-openssl-dev
 (
   git clone https://github.com/linuxdeploy/linuxdeploy-plugin-appimage
   cd linuxdeploy-plugin-appimage &&
-  git checkout 61217a7 &&
+  git checkout 536b068 &&
   git submodule update --init --recursive &&
   cmake -G Ninja -D USE_CCACHE=OFF . &&
   ninja &&
@@ -45,7 +45,7 @@ sudo apt install -y libglib2.0-dev libcurl4-openssl-dev
 (
   git clone https://github.com/linuxdeploy/linuxdeploy-plugin-qt
   cd linuxdeploy-plugin-qt &&
-  git checkout d15373b &&
+  git checkout 9b9fca1 &&
   git submodule update --init --recursive &&
   cmake -G Ninja -D USE_CCACHE=OFF . &&
   ninja &&
