@@ -1,5 +1,15 @@
+#include "../src/DkCore/DkFileInfo.h"
 #include "../src/DkCore/DkUtils.h"
 #include "DkVersion.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QList>
+#include <QTemporaryDir>
+#include <QTemporaryFile>
+#include <QUrl>
+
 #include <gtest/gtest.h>
 #include <string>
 
@@ -208,3 +218,75 @@ TEST(DkNaturalCompareTest, StrictWeakOrdering)
         }
     }
 }
+
+TEST(DkUtilsTest, FilterLoadableUrls)
+{
+    using nmc::DkUtils;
+
+    QTemporaryFile existing(QDir::tempPath() + "/nomacs_XXXXXX.png");
+    ASSERT_TRUE(existing.open());
+    const QString existingPath = QFileInfo(existing.fileName()).absoluteFilePath();
+
+    const QUrl localFile = QUrl::fromLocalFile(existingPath);
+    const QUrl missingFile = QUrl::fromLocalFile(existingPath + "_missing.png");
+    const QUrl httpUrl("https://example.org/image.gif");
+    const QUrl blobUrl("blob:https://example.org/06d387fc-6733-4afc-8ff9-229d04c7e329");
+
+    // loadable urls are kept in order (e.g. drag-drop from a browser downloads the original file)
+    EXPECT_EQ(DkUtils::filterLoadableUrls({localFile, httpUrl}), QList<QUrl>({localFile, httpUrl}));
+
+    // urls nomacs cannot open are removed, so the image buffer is used instead
+    EXPECT_EQ(DkUtils::filterLoadableUrls({blobUrl}), QList<QUrl>());
+    EXPECT_EQ(DkUtils::filterLoadableUrls({missingFile}), QList<QUrl>());
+    EXPECT_EQ(DkUtils::filterLoadableUrls({QUrl()}), QList<QUrl>());
+    EXPECT_EQ(DkUtils::filterLoadableUrls({blobUrl, localFile}), QList<QUrl>({localFile}));
+    EXPECT_EQ(DkUtils::filterLoadableUrls({}), QList<QUrl>());
+
+    // vscode-resource urls (drops from VSCode) become local files, in uri lists and in text
+    QUrl vscodeUrl;
+    vscodeUrl.setScheme("vscode-resource");
+    vscodeUrl.setPath(existingPath);
+    EXPECT_EQ(DkUtils::filterLoadableUrls({vscodeUrl}), QList<QUrl>({localFile}));
+    EXPECT_EQ(DkUtils::findUrlsInTextNewline(vscodeUrl.toString()), QList<QUrl>({localFile}));
+
+    QUrl missingVscodeUrl = vscodeUrl;
+    missingVscodeUrl.setPath(existingPath + "_missing.png");
+    EXPECT_EQ(DkUtils::filterLoadableUrls({missingVscodeUrl}), QList<QUrl>());
+}
+
+#ifdef WITH_QUAZIP
+TEST(DkUtilsTest, FilterLoadableUrlsKeepsZipMembers)
+{
+    using nmc::DkUtils;
+
+    QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+    const QString archivePath = QFileInfo(tempDir.filePath("archive.zip")).absoluteFilePath();
+    // 1x1 red PNG inside the member "inside#/cover.png".
+    const QByteArray archive = QByteArray::fromBase64(
+        "UEsDBBQAAAAAABddeF1RD9oCRQAAAEUAAAARAAAAaW5zaWRlIy9jb3Zlci5wbmeJUE5HDQoaCgAAAA1JSERSAAAAAQAAAAEIAgAAAJB3U94AAA"
+        "AMSURBVHicY/jPwAAAAwEBAMn+ku8AAAAASUVORK5CYIJQSwECFAMUAAAAAAAXXXhdUQ/"
+        "aAkUAAABFAAAAEQAAAAAAAAAAAAAAgAEAAAAAaW5zaWRlIy9jb3Zlci5wbmdQSwUGAAAAAAEAAQA/AAAAdAAAAAAA");
+    QFile file(archivePath);
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+    ASSERT_EQ(file.write(archive), archive.size());
+    file.close();
+
+    // e.g. file:///(...)/archive.zip#/inside#/cover.png in a uri list
+    QUrl memberUrl = QUrl::fromLocalFile(archivePath);
+    memberUrl.setFragment("/inside#/cover.png");
+
+    const QList<QUrl> urls = DkUtils::filterLoadableUrls({memberUrl});
+    ASSERT_EQ(urls.size(), 1);
+
+    // the member is kept in the local path, so loading opens it and not the archive
+    const nmc::DkFileInfo info(urls.first().toLocalFile());
+    EXPECT_TRUE(info.isFromZip());
+    EXPECT_EQ(info.pathInZip(), "inside#/cover.png");
+
+    // members of a missing archive cannot be loaded
+    QUrl missingMemberUrl = QUrl::fromLocalFile(tempDir.filePath("missing.zip"));
+    missingMemberUrl.setFragment("/inside#/cover.png");
+    EXPECT_EQ(DkUtils::filterLoadableUrls({missingMemberUrl}), QList<QUrl>());
+}
+#endif
