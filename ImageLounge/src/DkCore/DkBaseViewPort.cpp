@@ -104,7 +104,7 @@ DkBaseViewPort::DkBaseViewPort(bool inDialog, QWidget *parent)
     connect(horizontalScrollBar(), &QScrollBar::valueChanged, this, &DkBaseViewPort::scrollHorizontally);
 
     mHideCursorTimer = new QTimer(this);
-    mHideCursorTimer->setInterval(1000);
+    mHideCursorTimer->setInterval(3000);
     connect(mHideCursorTimer, &QTimer::timeout, this, &DkBaseViewPort::hideCursor);
 }
 
@@ -503,18 +503,20 @@ void DkBaseViewPort::mouseMoveEvent(QMouseEvent *event)
         if (event->modifiers() == mCtrlMod && event->modifiers() != mAltMod) {
             setCursor(Qt::CrossCursor);
             // DkStatusBarManager::instance().show(true, false);
-        } else if (mWorldMatrix.m11() > 1 && !imageInside())
+        } else if (mWorldMatrix.m11() > 1 && !imageInside()) {
             setCursor(Qt::OpenHandCursor);
-        else {
-            if (!DkSettingsManager::param().app().showStatusBar)
+        } else {
+            if (!DkSettingsManager::param().app().showStatusBar) {
                 DkStatusBarManager::instance().show(false, false);
+            }
 
             if (cursor().shape() != Qt::ArrowCursor)
                 unsetCursor();
         }
 
-        if (window()->isFullScreen())
-            mHideCursorTimer->start(3000);
+        if (window()->isFullScreen()) {
+            mHideCursorTimer->start();
+        }
     }
 
     QWidget::mouseMoveEvent(event);
