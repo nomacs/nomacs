@@ -115,6 +115,9 @@ if(NOT LINUXDEPLOY_BINARY)
     message(NOTICE "linuxdeploy is not available or working, required for AppImage")
     message(NOTICE "you may install a compatible version with scripts/build-linuxdeploy.sh")
 else()
+    set(APPDIR "./AppDir")
+    set(APPDIR_DESKTOP_FILE "${APPDIR}/usr/share/applications/org.nomacs.ImageLounge.desktop")
+
     if(Qt6_VERSION VERSION_LESS "6.10.0")
         set(PLATFORM_PLUGINS "libqwayland-egl.so\\;libqwayland-generic.so")
     else()
@@ -124,19 +127,44 @@ else()
     # we may have multiple targets writing into ./AppDir/usr/lib, this target serializes them properly
     add_custom_target(
         _appdir_create
-        COMMAND ${CMAKE_COMMAND} -E remove_directory ./AppDir
-        COMMAND ${CMAKE_COMMAND} -E make_directory ./AppDir/usr/lib
+        COMMAND ${CMAKE_COMMAND} -E remove_directory "${APPDIR}"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${APPDIR}/usr/lib"
         WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
         COMMENT "Creating empty AppDir"
     )
 
     add_custom_target(
         _appdir_install_nomacs
-        COMMAND cmake --install . --prefix ./AppDir/usr/
+        COMMAND cmake --install . --prefix "${APPDIR}/usr/"
         WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
         COMMENT "Installing nomacs to AppDir"
     )
     add_dependencies(_appdir_install_nomacs _appdir_create)
+
+    # append appimage metadata (X-AppImage ...) to the desktop file
+    add_custom_target(
+        _appdir_edit_desktop
+        COMMAND /bin/sh -c "printf '%s\\n' \"\$1\" >> \"\$2\"" _ "X-AppImage-Name=nomacs" "${APPDIR_DESKTOP_FILE}"
+        VERBATIM
+        COMMAND
+            /bin/sh -c "printf '%s\\n' \"\$1\" >> \"\$2\"" _ "X-AppImage-Version=${NOMACS_FULL_VERSION}"
+            "${APPDIR_DESKTOP_FILE}"
+        VERBATIM
+        COMMAND
+            /bin/sh -c "printf '%s\\n' \"\$1\" >> \"\$2\"" _ "X-AppImage-Arch=${CMAKE_SYSTEM_PROCESSOR}"
+            "${APPDIR_DESKTOP_FILE}"
+        VERBATIM
+        COMMAND
+            /bin/sh -c "printf '%s\\n' \"\$1\" >> \"\$2\"" _ "X-AppImage-Homepage=https://nomacs.org"
+            "${APPDIR_DESKTOP_FILE}"
+        VERBATIM
+        COMMAND
+            /bin/sh -c "printf '%s\\n' \"\$1\" >> \"\$2\"" _
+            "X-AppImage-UpdateURL=https://github.com/nomacs/nomacs/releases" "${APPDIR_DESKTOP_FILE}"
+        VERBATIM
+        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+    )
+    add_dependencies(_appdir_edit_desktop _appdir_install_nomacs)
 
     # libheif uses a plugin system that is not discoverable by linuxdeploy,
     # this breaks kimg_heif and thus heif/heic files will not load...
@@ -203,11 +231,11 @@ else()
             "EXTRA_QT_PLUGINS=waylandcompositor" # wayland support not included by default
             "EXTRA_PLATFORM_PLUGINS=${PLATFORM_PLUGINS}" # wayland platforms
             ${LINUXDEPLOY_BINARY} --appdir AppDir --plugin=qt --output appimage --verbosity=2
-            --desktop-file=./AppDir/usr/share/applications/org.nomacs.ImageLounge.desktop ${LIBHEIF_ARGS}
+            --desktop-file="${APPDIR_DESKTOP_FILE}" ${LIBHEIF_ARGS}
         WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
         COMMENT "Building AppImage"
     )
-    add_dependencies(appimage _appdir_install_nomacs)
+    add_dependencies(appimage _appdir_edit_desktop)
     if(TARGET _appdir_copy_libheif)
         add_dependencies(appimage _appdir_copy_libheif)
     endif()
