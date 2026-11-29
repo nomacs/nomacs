@@ -1500,9 +1500,6 @@ void DkCentralWidget::loadUrl(const QUrl &url, bool newTab)
 
     if (url.isLocalFile()) {
         fileInfo = DkFileInfo(url.toLocalFile());
-    } else if (url.scheme() == "vscode-resource") {
-        // allow drops from VSCode (i.e. images in README files)
-        fileInfo = DkFileInfo(url.path());
     } else if (QNetworkAccessManager().supportedSchemes().contains(url.scheme())) {
         // load a remote url
         // there isn't a path yet but the tab needs a title
@@ -1585,6 +1582,8 @@ bool DkCentralWidget::loadFromMime(const QMimeData *mimeData)
     }
 
     // Both the central view and batch input use the same URL/text precedence.
+    // urls we cannot load are removed (e.g. blob: urls browsers add next to the image data),
+    // so we fall back to the image buffer
     QList<QUrl> urls = DkUtils::findUrlsInMimeData(mimeData);
 
     // load from image buffer

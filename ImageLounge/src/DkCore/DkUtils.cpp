@@ -1291,7 +1291,7 @@ QList<QUrl> DkUtils::findUrlsInMimeData(const QMimeData *mimeData)
         return {};
     }
     if (mimeData->hasUrls()) {
-        return mimeData->urls();
+        return filterLoadableUrls(mimeData->urls());
     }
     if (mimeData->hasText()) {
         return findUrlsInTextNewline(mimeData->text());
@@ -1299,9 +1299,58 @@ QList<QUrl> DkUtils::findUrlsInMimeData(const QMimeData *mimeData)
     return {};
 }
 
+QUrl DkUtils::toLoadableUrl(const QUrl &url)
+{
+    static const QStringList supportedSchemes = QNetworkAccessManager{}.supportedSchemes();
+
+    if (!url.isValid()) {
+        qWarning() << "[findUrls] invalid url:" << url;
+        return {};
+    }
+
+    QString path;
+    if (url.isLocalFile()) {
+        path = url.toLocalFile();
+    } else if (url.scheme() == "vscode-resource") {
+        // allow drops from VSCode (i.e. images in README files)
+        path = url.path();
+    } else if (supportedSchemes.contains(url.scheme())) {
+        return url; // remote url, downloaded when loading
+    } else {
+        // e.g. blob: urls browsers add next to a copied image
+        qWarning() << "[findUrls] unsupported scheme:" << url;
+        return {};
+    }
+
+    DkFileInfo fileInfo{path};
+    if (!fileInfo.exists()) {
+        // when random text is pasted we assume each line is a file,
+        // prevent opening a zillion tabs in this case
+        qWarning() << "[findUrls] path does not exist:" << path;
+        return {};
+    }
+    path = fileInfo.path(); // allow fileinfo to clean up the path
+    if (url.hasFragment()) {
+        // toLocalFile() drops fragment, but it to points to zip member
+        path += u'#' + url.fragment();
+    }
+    return QUrl::fromLocalFile(path);
+}
+
+QList<QUrl> DkUtils::filterLoadableUrls(const QList<QUrl> &urls)
+{
+    QList<QUrl> loadable;
+    for (const QUrl &url : urls) {
+        const QUrl loadableUrl = toLoadableUrl(url);
+        if (loadableUrl.isValid()) {
+            loadable.append(loadableUrl);
+        }
+    }
+    return loadable;
+}
+
 QList<QUrl> DkUtils::findUrlsInTextNewline(QString text)
 {
-    static auto supportedSchemes = QNetworkAccessManager{}.supportedSchemes();
     QList<QUrl> urls;
     const QStringList lines = text.split(QRegularExpression("\n|\r\n|\r"));
     for (QString line : lines) {
@@ -1335,29 +1384,8 @@ QList<QUrl> DkUtils::findUrlsInTextNewline(QString text)
         // use AssumeLocalFile to support odd file names
         // this will not deduce a non-file scheme from url-like text
         QUrl url = QUrl::fromUserInput(line, QDir::currentPath(), QUrl::AssumeLocalFile);
+        url = toLoadableUrl(url);
         if (!url.isValid()) {
-            qWarning() << "[findUrls] invalid url:" << line;
-            continue;
-        }
-
-        bool isFile = url.isLocalFile();
-        if (isFile) {
-            QString path = url.toLocalFile();
-            DkFileInfo fileInfo{path};
-            if (!fileInfo.exists()) {
-                // when random text is pasted we assume each line is a file,
-                // prevent opening a zillion tabs in this case
-                qWarning() << "[findUrls] path does not exist:" << path;
-                continue;
-            }
-            path = fileInfo.path(); // allow fileinfo to clean up the path
-            if (url.hasFragment()) {
-                // toLocalFile() drops fragment, but it to points to zip member
-                path += u'#' + url.fragment();
-            }
-            url = QUrl::fromLocalFile(path);
-        } else if (!supportedSchemes.contains(url.scheme())) {
-            qWarning() << "[findUrls] unsupported scheme:" << url;
             continue;
         }
 

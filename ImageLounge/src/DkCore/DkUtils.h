@@ -181,6 +181,17 @@ public:
     static bool moveToTrash(const QStringList &files);
     static QList<QUrl> findUrlsInTextNewline(QString text);
     static QList<QUrl> findUrlsInMimeData(const QMimeData *mimeData);
+    /**
+     * @brief returns url in the form nomacs loads it, or an invalid url if it cannot be loaded.
+     * Local files must exist; a fragment is kept as zip member (archive.zip#/file.jpg).
+     * vscode-resource urls are converted to local files, other schemes must be supported
+     * by QNetworkAccessManager (i.e. blob: urls browsers add next to a copied image are removed).
+     */
+    static QUrl toLoadableUrl(const QUrl &url);
+    /**
+     * @brief applies toLoadableUrl() to every url and removes urls that cannot be loaded.
+     */
+    static QList<QUrl> filterLoadableUrls(const QList<QUrl> &urls);
 
 #ifdef WITH_OPENCV
     /**
