@@ -2294,6 +2294,9 @@ void DkViewPortFrameless::mouseMoveEvent(QMouseEvent *event)
         QPointF dxy = (cPos - mPosGrab);
         mPosGrab = cPos;
         moveViewInWidgetCoords(dxy);
+    } else if (window()->isFullScreen()) {
+        unsetCursor();
+        mHideCursorTimer->start();
     }
 
     QGraphicsView::mouseMoveEvent(event);
