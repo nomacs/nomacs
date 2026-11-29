@@ -158,12 +158,16 @@ else()
     # we can find the heif plugins by inspecting the heif header files, this
     # is the only method to get the correct location as it was determined
     # when libheif was compiled
-    get_target_property(QTPATHS_EXE Qt6::qtpaths LOCATION)
+    #get_target_property(QTPATHS_EXE Qt6::qtpaths LOCATION) # no longer working (neon-user)
+    set(QTPATHS_EXE "qtpaths6")
     execute_process(
         COMMAND "${QTPATHS_EXE}" --plugin-dir
         OUTPUT_VARIABLE QT_PLUGINS_PATH
         OUTPUT_STRIP_TRAILING_WHITESPACE
     )
+    if(NOT QT_PLUGINS_PATH)
+        message(FATAL_ERROR "Could not find Qt plugin directory")
+    endif()
     set(QT_IMAGEFORMATS_PATH "${QT_PLUGINS_PATH}/imageformats")
 
     if(EXISTS "${QT_IMAGEFORMATS_PATH}/kimg_heif.so")
