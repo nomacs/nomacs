@@ -494,8 +494,8 @@ QStringList DkUtils::getAppDataSearchPaths()
 
     // standard locations do not include any path within AppImage
     if (qEnvironmentVariableIsSet("APPIMAGE")) {
-        paths << QString("%1/../share/%2/%3") // AppImage structure is like /usr/local
-                     .arg(appDirPath)
+        paths << QString("%1/usr/share/%2/%3") // AppImage structure is like /usr/local
+                     .arg(qEnvironmentVariable("APPDIR"))
                      .arg(qApp->organizationName())
                      .arg(qApp->applicationName());
     }
