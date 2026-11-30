@@ -2078,25 +2078,23 @@ void DkUpdateDialog::init()
 
 void DkUpdateDialog::createLayout()
 {
-    setFixedWidth(320);
-    setFixedHeight(150);
     setWindowTitle(tr("nomacs updater"));
 
-    auto *gridlayout = new QGridLayout;
     upperLabel = new QLabel;
     upperLabel->setOpenExternalLinks(true);
 
-    auto *lowerWidget = new QWidget;
-    auto *hbox = new QHBoxLayout;
     okButton = new QPushButton(tr("Install Now"));
     cancelButton = new QPushButton(tr("Cancel"));
-    hbox->addStretch();
-    hbox->addWidget(okButton);
-    hbox->addWidget(cancelButton);
-    lowerWidget->setLayout(hbox);
 
+    auto *bbox = new QDialogButtonBox{};
+    bbox->addButton(okButton, QDialogButtonBox::AcceptRole);
+    bbox->addButton(cancelButton, QDialogButtonBox::RejectRole);
+
+    int leftMargin = style()->pixelMetric(QStyle::PM_LayoutLeftMargin, nullptr, this);
+    auto *gridlayout = new QGridLayout;
+    gridlayout->setSpacing(leftMargin);
     gridlayout->addWidget(upperLabel, 0, 0);
-    gridlayout->addWidget(lowerWidget, 1, 0);
+    gridlayout->addWidget(bbox, 1, 0);
 
     setLayout(gridlayout);
 }
