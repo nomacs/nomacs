@@ -9,3 +9,9 @@ add_nomacs_test(
 if(TARGET nomacs_plugins)
     add_dependencies(test_shortcutsmodel nomacs_plugins)
 endif()
+
+add_nomacs_test(
+    test_pseudocolormenu
+    integration
+    DkPseudocolorMenu_test.cpp
+)

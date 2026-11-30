@@ -314,5 +314,7 @@ public:
     explicit DkNoMacsContrast(QWidget *parent = nullptr, Qt::WindowFlags flags = Qt::WindowFlags());
 
     ~DkNoMacsContrast() override;
+
+    QMenu *createPopupMenu() override;
 };
 }
