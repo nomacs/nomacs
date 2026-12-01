@@ -1546,11 +1546,8 @@ void DkNoMacs::restartWithPseudoColor(bool contrast)
 {
     qDebug() << "contrast: " << contrast;
 
-    // The current window keeps its mode if the user cancels the restart.
-    const int mode = DkSettings::normalMode(DkSettingsManager::param().app().currentAppMode);
-    DkActionManager::instance()
-        .action(DkActionManager::panel_transfertoolbar)
-        ->setChecked(mode == DkSettings::mode_contrast);
+    // Restore the previous check state in case the restart is cancelled.
+    DkActionManager::instance().action(DkActionManager::panel_transfertoolbar)->setChecked(!contrast);
 
     QString exe = QApplication::applicationFilePath();
     QStringList args;
@@ -2343,28 +2340,26 @@ DkNoMacsContrast::DkNoMacsContrast(QWidget *parent, Qt::WindowFlags flags)
     init();
 
     // add toolbar to after the main toolbar
-    DkToolBarManager::inst().createTransferToolBar();
+    DkToolBarManager &toolBars = DkToolBarManager::inst();
+    toolBars.createTransferToolBar();
     DkViewPortContrast *vp = dynamic_cast<DkViewPortContrast *>(cw->getViewPort());
     vp->connectActions();
 
     setAcceptDrops(true);
     setMouseTracking(true); // receive mouse event everytime
 
-    DkActionManager::instance().action(DkActionManager::panel_transfertoolbar)->setChecked(true);
+    QAction *modeAction = DkActionManager::instance().action(DkActionManager::panel_transfertoolbar);
+    modeAction->setChecked(true);
+
+    DkTransferToolBar *toolbar = toolBars.transferToolBar();
+    QAction *viewAction = toolbar->toggleViewAction();
+    // Qt normally hides the toolbar on activation. Pseudocolor changes mode on restart.
+    disconnect(viewAction, &QAction::triggered, toolbar, nullptr);
+    connect(viewAction, &QAction::triggered, this, [viewAction, modeAction](bool checked) {
+        viewAction->setChecked(!checked);
+        modeAction->trigger();
+    });
 }
 
 DkNoMacsContrast::~DkNoMacsContrast() = default;
-
-QMenu *DkNoMacsContrast::createPopupMenu()
-{
-    QMenu *menu = DkNoMacsSync::createPopupMenu();
-    DkTransferToolBar *toolbar = DkToolBarManager::inst().transferToolBar();
-    if (menu && toolbar && menu->actions().contains(toolbar->toggleViewAction())) {
-        // Pseudocolor is an application mode. Use the same action as the Panels menu to leave it.
-        QAction *toggle = toolbar->toggleViewAction();
-        menu->insertAction(toggle, DkActionManager::instance().action(DkActionManager::panel_transfertoolbar));
-        menu->removeAction(toggle);
-    }
-    return menu;
-}
 }
