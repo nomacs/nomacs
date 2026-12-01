@@ -311,7 +311,7 @@ void DkNoMacs::createActions()
     connect(am.action(DkActionManager::view_fullscreen), &QAction::triggered, this, &DkNoMacs::toggleFullScreen);
     connect(am.action(DkActionManager::view_frameless), &QAction::toggled, this, &DkNoMacs::restartFrameless);
     connect(am.action(DkActionManager::panel_transfertoolbar),
-            &QAction::toggled,
+            &QAction::triggered,
             this,
             &DkNoMacs::restartWithPseudoColor);
     connect(am.action(DkActionManager::view_opacity_change), &QAction::triggered, this, &DkNoMacs::showOpacityDialog);
@@ -1546,6 +1546,9 @@ void DkNoMacs::restartWithPseudoColor(bool contrast)
 {
     qDebug() << "contrast: " << contrast;
 
+    // Restore the previous check state in case the restart is cancelled.
+    DkActionManager::instance().action(DkActionManager::panel_transfertoolbar)->setChecked(!contrast);
+
     QString exe = QApplication::applicationFilePath();
     QStringList args;
 
@@ -2337,18 +2340,25 @@ DkNoMacsContrast::DkNoMacsContrast(QWidget *parent, Qt::WindowFlags flags)
     init();
 
     // add toolbar to after the main toolbar
-    DkToolBarManager::inst().createTransferToolBar();
+    DkToolBarManager &toolBars = DkToolBarManager::inst();
+    toolBars.createTransferToolBar();
     DkViewPortContrast *vp = dynamic_cast<DkViewPortContrast *>(cw->getViewPort());
     vp->connectActions();
 
     setAcceptDrops(true);
     setMouseTracking(true); // receive mouse event everytime
 
-    // TODO: this should be checked but no event should be called
-    DkActionManager &am = DkActionManager::instance();
-    am.action(DkActionManager::panel_transfertoolbar)->blockSignals(true);
-    am.action(DkActionManager::panel_transfertoolbar)->setChecked(true);
-    am.action(DkActionManager::panel_transfertoolbar)->blockSignals(false);
+    QAction *modeAction = DkActionManager::instance().action(DkActionManager::panel_transfertoolbar);
+    modeAction->setChecked(true);
+
+    DkTransferToolBar *toolbar = toolBars.transferToolBar();
+    QAction *viewAction = toolbar->toggleViewAction();
+    // Qt normally hides the toolbar on activation. Pseudocolor changes mode on restart.
+    disconnect(viewAction, &QAction::triggered, toolbar, nullptr);
+    connect(viewAction, &QAction::triggered, this, [viewAction, modeAction](bool checked) {
+        viewAction->setChecked(!checked);
+        modeAction->trigger();
+    });
 }
 
 DkNoMacsContrast::~DkNoMacsContrast() = default;
