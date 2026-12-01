@@ -69,16 +69,6 @@ endif()
 # load paths from the user file if exists
 if(EXISTS ${CMAKE_SOURCE_DIR}/CMakeUserPaths.cmake)
     include(${CMAKE_SOURCE_DIR}/CMakeUserPaths.cmake)
-elseif(MSVC)
-    set(DEPENDENCY_PATH "" CACHE STRING "Select the path where all dependencies are built")
-
-    # windows needs some hints here...
-    if(NOT "${DEPENDENCY_PATH}" STREQUAL "")
-        set(CMAKE_PREFIX_PATH ${CMAKE_PREFIX_PATH} "${DEPENDENCY_PATH}/exiv2/")
-        set(CMAKE_PREFIX_PATH ${CMAKE_PREFIX_PATH} "${DEPENDENCY_PATH}/opencv/")
-        set(CMAKE_PREFIX_PATH ${CMAKE_PREFIX_PATH} "${DEPENDENCY_PATH}/quazip/")
-        set(CMAKE_PREFIX_PATH ${CMAKE_PREFIX_PATH} "${DEPENDENCY_PATH}/libraw/")
-    endif()
 endif()
 
 set(CMAKE_CXX_STANDARD 17)
