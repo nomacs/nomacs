@@ -1,7 +1,7 @@
 @echo off
 
 IF NOT EXIST pkgconf (
-  git clone --depth 1 -b pkgconf-3.0.10 https://github.com/pkgconf/pkgconf.git pkgconf
+  git clone --depth 1 -b pkgconf-3.0.11 https://github.com/pkgconf/pkgconf.git pkgconf
 )
 
 IF NOT EXIST zlib (
@@ -9,7 +9,7 @@ IF NOT EXIST zlib (
 )
 
 IF NOT EXIST libjpeg-turbo (
-  git clone --depth 1 -b 3.2.0 https://github.com/libjpeg-turbo/libjpeg-turbo.git libjpeg-turbo
+  git clone --depth 1 -b 3.2.1 https://github.com/libjpeg-turbo/libjpeg-turbo.git libjpeg-turbo
 )
 
 IF NOT EXIST openjpeg (
@@ -17,19 +17,19 @@ IF NOT EXIST openjpeg (
 )
 
 IF NOT EXIST dav1d (
-  git clone --depth 1 -b 1.5.4 https://code.videolan.org/videolan/dav1d.git dav1d 
+  git clone --depth 1 -b 1.5.5 https://code.videolan.org/videolan/dav1d.git dav1d 
 )
 
 IF NOT EXIST lcms2 (
-  git clone --depth 1 -b lcms2.19.1 https://github.com/mm2/Little-CMS.git lcms2
+  git clone --depth 1 -b lcms2.20 https://github.com/mm2/Little-CMS.git lcms2
 )
 
 IF NOT EXIST libjxl (
-  git clone --depth 1 --shallow-submodules --recursive -b main https://github.com/libjxl/libjxl.git libjxl 
+  git clone --depth 1 --shallow-submodules --recursive -b v0.13.x https://github.com/libjxl/libjxl.git libjxl 
 )
 
 IF NOT EXIST libaom (
-  git clone --depth 1 -b v3.15.2 https://aomedia.googlesource.com/aom libaom 
+  git clone --depth 1 -b v3.15.3 https://aomedia.googlesource.com/aom libaom 
 )
 
 IF NOT EXIST libwebp (
@@ -46,7 +46,7 @@ IF NOT EXIST libavif (
 )
 
 IF NOT EXIST openexr (
-  git clone --depth 1 -b v3.5.2 https://github.com/AcademySoftwareFoundation/openexr.git openexr
+  git clone --depth 1 -b RB-3.5 https://github.com/AcademySoftwareFoundation/openexr.git openexr
 )
 
 IF NOT EXIST xz (
@@ -54,7 +54,7 @@ IF NOT EXIST xz (
 )
 
 IF NOT EXIST zstd (
-  git clone --depth 1 -b v1.5.7 https://github.com/facebook/zstd.git zstd
+  git clone --depth 1 -b v1.6.0 https://github.com/facebook/zstd.git zstd
 )
 
 IF NOT EXIST libtiff (
@@ -62,11 +62,11 @@ IF NOT EXIST libtiff (
 )
 
 IF NOT EXIST opencv (
-  git clone --depth 1 -b 5.0.0 https://github.com/opencv/opencv.git opencv
+  git clone --depth 1 -b 5.1.0 https://github.com/opencv/opencv.git opencv
 )
 
 IF NOT EXIST libexpat (
-  git clone --depth 1 -b R_2_9_0 https://github.com/libexpat/libexpat.git libexpat
+  git clone --depth 1 -b R_2_11_0 https://github.com/libexpat/libexpat.git libexpat
 )
 
 IF NOT EXIST exiv2 (
@@ -103,7 +103,7 @@ IF NOT EXIST libheif (
 )
 
 IF NOT EXIST extra-cmake-modules (
-  git clone --depth 1 -b v6.31.0 https://invent.kde.org/frameworks/extra-cmake-modules.git extra-cmake-modules
+  git clone --depth 1 -b v6.32.0 https://invent.kde.org/frameworks/extra-cmake-modules.git extra-cmake-modules
 )
 
 IF NOT EXIST jxrlib (
@@ -112,13 +112,13 @@ IF NOT EXIST jxrlib (
 )
 
 IF NOT EXIST karchive (
-  git clone --depth 1 -b v6.31.0 https://invent.kde.org/frameworks/karchive.git karchive
+  git clone --depth 1 -b v6.32.0 https://invent.kde.org/frameworks/karchive.git karchive
 )
 
 IF NOT EXIST kimageformats (
   git clone --single-branch https://invent.kde.org/frameworks/kimageformats.git kimageformats
   cd kimageformats
-  git checkout a9faf5feeed8985adf4d80a315d9b93d6c82b6ea
+  git checkout 8fcf3308e9630bb4c91a0cbb3482a9b5caa62849
   cd ..
 )
 
