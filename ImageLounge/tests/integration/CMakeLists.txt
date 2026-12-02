@@ -15,3 +15,10 @@ add_nomacs_test(
     integration
     DkPseudocolorMenu_test.cpp
 )
+
+add_nomacs_test(
+    test_batch_paste
+    integration
+    DkBatchPaste_test.cpp
+)
+target_link_libraries(test_batch_paste PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
