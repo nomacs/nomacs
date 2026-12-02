@@ -210,8 +210,14 @@ QToolButton#DkThumbToolButton::menu-indicator {
 	image: none; 
 }
 
-QLabel#statusBarLabel {
+QStatusBar QLabel {
 	color: #555;
+}
+
+QStatusBar QLabel#frameNumber {
+    font-family: "monospace"; /* reduce judder when animating */
+    min-width: 100px; /* enough for 1000/1000f, some extra as font size is os-dependent */
+    max-width: 100px;
 }
 
 /* 

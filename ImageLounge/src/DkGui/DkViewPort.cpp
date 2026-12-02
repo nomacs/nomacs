@@ -1141,9 +1141,9 @@ void DkViewPort::updateMovieFrameInfo(int frameNumber)
     const int frameCount = mMovie->frameCount();
     QString msg;
     if (frameCount > 0 && frameNumber < frameCount) {
-        msg = tr("Frame %1 of %2").arg(frameNumber + 1).arg(frameCount);
+        msg = QString{"%1/%2f"}.arg(frameNumber + 1).arg(frameCount);
     } else {
-        msg = tr("Frame %1").arg(frameNumber + 1);
+        msg = QString{"%1f"}.arg(frameNumber + 1);
     }
 
     DkStatusBarManager::instance().setMessage(msg, DkStatusBar::status_frame_info);

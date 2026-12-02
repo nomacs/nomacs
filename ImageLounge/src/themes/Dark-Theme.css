@@ -452,7 +452,7 @@ nmc--DkFolderScrollBar:handle {
 QDockWidget,
 QLabel#batchContentTitle,
 QLabel#batchContentInfo,
-QLabel#statusBarLabel,
+QStatusBar QLabel,
 QPushButton#infoButton,
 QListView#resultListView[empty="true"] {
     color: FOREGROUND_COLOR;
