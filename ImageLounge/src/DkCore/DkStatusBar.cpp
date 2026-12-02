@@ -56,15 +56,16 @@ void DkStatusBar::createLayout()
     addWidget(leftWidget);
 
     for (int idx = 0; idx < mLabels.size(); idx++) {
-        mLabels[idx] = new QLabel(this);
-        mLabels[idx]->setObjectName("statusBarLabel");
-        mLabels[idx]->hide();
+        auto *label = new QLabel(this);
+        mLabels[idx] = label;
+        label->setObjectName("statusBarLabel");
+        label->hide();
 
         if (idx < status_file_info) {
-            // mLabels[idx]->setToolTip(tr("CTRL activates the crosshair cursor"));
-            leftLayout->addWidget(mLabels[idx]);
-        } else
-            addPermanentWidget(mLabels[idx]);
+            leftLayout->addWidget(label);
+        } else {
+            addPermanentWidget(label);
+        }
     }
 
     hide();
