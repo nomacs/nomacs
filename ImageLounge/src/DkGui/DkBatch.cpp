@@ -193,9 +193,12 @@ void DkInputTextEdit::appendFiles(const QStringList &fileList)
 
     // unique!
     for (const QString &cStr : fileList) {
-        if (!cFileList.contains(cStr) && !newFiles.contains(cStr)) {
-            newFiles.append(cStr);
+        if (cFileList.contains(cStr) || newFiles.contains(cStr)) {
+            qWarning() << "[appendFiles] ignoring duplicate file" << cStr;
+            continue;
         }
+
+        newFiles.append(cStr);
     }
 
     if (!newFiles.empty()) {
@@ -229,21 +232,23 @@ void DkInputTextEdit::appendDir(const QString &newDir, bool recursive)
     appendFiles(strFileList);
 }
 
-void DkInputTextEdit::appendFromMime(const QMimeData *mimeData, bool recursive, bool allowAnyFile)
+void DkInputTextEdit::appendFromMime(const QMimeData *mimeData, bool recursive)
 {
     QStringList files;
     const QList<QUrl> urls = DkUtils::findUrlsInMimeData(mimeData);
     for (const QUrl &url : urls) {
         if (!url.isLocalFile()) {
+            qWarning() << "[appendFromMime] unsupported remote url" << url;
             continue;
         }
         DkFileInfo fileInfo(DkUtils::urlToLocalFile(url));
 
         if (fileInfo.isDir()) {
             appendDir(fileInfo.path(), recursive);
-        } else if ((allowAnyFile && fileInfo.exists() && fileInfo.isFile())
-                   || (!allowAnyFile && DkUtils::isLoadable(fileInfo))) {
+        } else if (fileInfo.exists() && DkUtils::isLoadableSuffix(fileInfo.suffix())) {
             files.append(fileInfo.path());
+        } else {
+            qWarning() << "[appendFromMime] missing file or unsupported filetype" << fileInfo.path();
         }
     }
 
@@ -253,7 +258,7 @@ void DkInputTextEdit::appendFromMime(const QMimeData *mimeData, bool recursive, 
 
 void DkInputTextEdit::insertFromMimeData(const QMimeData *mimeData)
 {
-    appendFromMime(mimeData, false, true);
+    appendFromMime(mimeData, false);
 }
 
 void DkInputTextEdit::dragEnterEvent(QDragEnterEvent *event)
