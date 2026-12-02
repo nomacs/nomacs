@@ -179,7 +179,7 @@ protected:
     void dropEvent(QDropEvent *event) override;
     void dragEnterEvent(QDragEnterEvent *event) override;
     void dragMoveEvent(QDragMoveEvent *event) override;
-    void appendFromMime(const QMimeData *mimeData, bool recursive = false, bool allowAnyFile = false);
+    void appendFromMime(const QMimeData *mimeData, bool recursive = false);
 
     QList<int> mResultList;
 };

@@ -69,7 +69,7 @@ TEST_F(BatchPasteTest, BatchPasteParsesMixedPlainTextPaths)
                       .arg(first, QUrl::fromLocalFile(second).toString(), dir.filePath("missing.png"), otherFile));
     QApplication::clipboard()->setMimeData(mime);
     edit.paste();
-    EXPECT_EQ(edit.getFileList(), QStringList({first, second, otherFile}));
+    EXPECT_EQ(edit.getFileList(), QStringList({first, second}));
 }
 
 TEST_F(BatchPasteTest, BatchPastePrefersUrlsOverTheirTextRepresentation)
