@@ -30,6 +30,7 @@
 #include "DkActionManager.h"
 #include "DkSettings.h"
 
+#include <QFontDatabase>
 #include <QHBoxLayout>
 #include <QLabel>
 
@@ -58,8 +59,11 @@ void DkStatusBar::createLayout()
     for (int idx = 0; idx < mLabels.size(); idx++) {
         auto *label = new QLabel(this);
         mLabels[idx] = label;
-        label->setObjectName("statusBarLabel");
         label->hide();
+
+        if (idx == status_frame_info) {
+            label->setObjectName("frameNumber"); // formatted in QSS
+        }
 
         if (idx < status_file_info) {
             leftLayout->addWidget(label);
