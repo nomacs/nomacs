@@ -100,6 +100,12 @@ sudo pacman -S qt6-base qt6-imageformats qt6-svg qt6-tools quazip-qt6 exiv2 libr
 sudo dnf install qt6-qtbase-devel qt6-qtimageformats qt6-qtsvg-devel qt6-qttools-devel qt6-qt5compat-devel LibRaw-devel opencv-devel exiv2-devel libtiff-devel git cmake lcov gtest-devel gcc-c++
 ```
 
+#### openSUSE
+
+```console
+sudo zypper install qt6-base-devel qt6-imageformats qt6-svg-devel qt6-tools-devel qt6-linguist-devel qt6-qt5compat-devel libraw-devel opencv-devel libexiv2-devel libtiff-devel git cmake lcov gtest gcc-c++
+```
+
 #### FreeBSD (14.2 release)
 
 ```console
