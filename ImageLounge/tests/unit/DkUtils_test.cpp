@@ -59,6 +59,24 @@ TEST(DkFileNameConverterTest, OldIndex)
     EXPECT_EQ(fourPad.convert("test.jpg", 11).toStdString(), std::string("00011"));
 }
 
+TEST(DkUtilsTest, CleanFraction)
+{
+    EXPECT_EQ(nmc::DkUtils::cleanFraction("2/1000"), "1/500");
+    EXPECT_EQ(nmc::DkUtils::cleanFraction("9/1"), "9");
+    EXPECT_EQ(nmc::DkUtils::cleanFraction("0/1"), "0/1");
+    EXPECT_EQ(nmc::DkUtils::cleanFraction("Canon"), "Canon");
+}
+
+TEST(DkUtilsTest, CleanFractionKeepsSignOnNumerator)
+{
+    // e.g. Exif.Photo.ExposureBiasValue is a signed rational
+    EXPECT_EQ(nmc::DkUtils::cleanFraction("-1/3"), "-1/3");
+    EXPECT_EQ(nmc::DkUtils::cleanFraction("-2/6"), "-1/3");
+    EXPECT_EQ(nmc::DkUtils::cleanFraction("-6/2"), "-3");
+    EXPECT_EQ(nmc::DkUtils::cleanFraction("2/-6"), "-1/3");
+    EXPECT_EQ(nmc::DkUtils::cleanFraction("-2/-6"), "1/3");
+}
+
 TEST(DkNaturalCompareTest, NumericPrefixes)
 {
     const QStringList names = {"1_a.ppm", "2_a.ppm", "11_a.ppm", "12_a.ppm", "101_a.ppm", "1999_a.ppm"};
