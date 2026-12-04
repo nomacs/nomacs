@@ -137,7 +137,6 @@ bool DkImageLoader::loadDir(const QString &newDirPath, bool scanRecursive)
         // new folder
         updated = true;
         mCurrentDir = newDirPath;
-        mFolderFilterString.clear(); // delete keywords -> otherwise user may be confused
 
         DkFileInfoList files;
         if (scanRecursive && DkSettingsManager::param().global().scanSubFolders) {
