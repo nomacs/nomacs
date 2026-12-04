@@ -164,7 +164,13 @@ public slots:
      * @note if there is no current image, it is set to the temporary file
      **/
     bool saveTempFile(const QImage &img, const QString &baseName, const QString &suffix, SaveReason reason);
+
+    QString folderFilter() const
+    {
+        return mFolderFilterString;
+    }
     void setFolderFilter(const QString &filter);
+
     // load or update dir; emit updateDirSignal if there is a change
     bool loadDir(const QString &newDirPath, bool scanRecursive = true);
     void loadDirRecursive(const QString &newDirPath);

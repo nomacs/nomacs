@@ -108,6 +108,7 @@ bool DkTabInfo::operator==(const DkTabInfo &o) const
 void DkTabInfo::loadSettings(const QSettings &settings)
 {
     QString file = settings.value("tabFileInfo", "").toString();
+    QString filter = settings.value("tabDirFilter", "").toString();
     int tabSetting = settings.value("tabMode", tab_single_image).toInt();
 
     if (tabSetting < TabMode::tab_end) {
@@ -117,15 +118,19 @@ void DkTabInfo::loadSettings(const QSettings &settings)
     }
 
     DkFileInfo info(file);
-    if (info.exists())
+    if (info.exists()) {
+        mImageLoader->setFolderFilter(filter);
         mImageLoader->setCurrentImage(QSharedPointer<DkImageContainerT>(new DkImageContainerT(info)));
+    }
 }
 
 void DkTabInfo::saveSettings(QSettings &settings) const
 {
     auto imgC = mImageLoader->getCurrentImage();
-    if (imgC)
+    if (imgC) {
         settings.setValue("tabFileInfo", imgC->filePath());
+        settings.setValue("tabDirFilter", mImageLoader->folderFilter());
+    }
     settings.setValue("tabMode", mTabMode);
 }
 
