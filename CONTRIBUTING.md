@@ -21,7 +21,7 @@ The best way to improve nomacs is your contribution. There are several areas in 
   - Document features (sync, batch, etc)
   - Describe workflows, use cases
 
-- **[Translate Nomacs](https://github.com/nomacs/nomacs/blob/master/ImageLounge/manuals/Translation.md)**
+- **[Translate Nomacs](https://github.com/nomacs/nomacs/blob/main/ImageLounge/manuals/Translation.md)**
 
 ## Contributing Code
 
@@ -30,7 +30,7 @@ To contribute source code, you should fork and then clone nomacs, and then make 
 ```bash
 git clone git@github.com:your-username/nomacs.git
 cd nomacs
-git checkout -b <my-feature> master
+git checkout -b <my-feature> main
 ```
 
 - [Build](README.md) nomacs on your machine.
