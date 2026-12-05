@@ -3,14 +3,14 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - master
+      - main
     paths-ignore:
       - appveyor.yml
       - .github/workflows/docker.yml
       - .github/workflows/macos.yml
   pull_request:
     branches:
-      - master
+      - main
     paths-ignore:
       - appveyor.yml
       - .github/workflows/docker.yml
