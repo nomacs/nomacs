@@ -79,17 +79,32 @@ void DkImageContainer::clear()
 
 void DkImageContainer::undo()
 {
-    getLoader()->undo();
+    DkImageContainer::setHistoryIndex(getLoader()->historyIndex() - 1);
 }
 
 void DkImageContainer::redo()
 {
-    getLoader()->redo();
+    DkImageContainer::setHistoryIndex(getLoader()->historyIndex() + 1);
 }
 
 void DkImageContainer::setHistoryIndex(int idx)
 {
-    getLoader()->setHistoryIndex(idx);
+    const QSharedPointer<DkBasicLoader> loader = getLoader();
+    const int previousIndex = loader->historyIndex();
+    loader->setHistoryIndex(idx);
+    const int currentIndex = loader->historyIndex();
+    if (!loader->hasOriginalSavePoint() || currentIndex == previousIndex) {
+        return;
+    }
+
+    // The source can disappear before the file watcher gets a chance to report it.
+    if (currentIndex == 0 && DkSettingsManager::param().global().askToSaveDeletedFiles
+        && !DkFileInfo(filePath()).exists()) {
+        loader->invalidateOriginalSavePoint();
+        mEdited = true;
+    } else {
+        mEdited = currentIndex > 0;
+    }
 }
 
 void DkImageContainer::cropImage(const DkRotatingRect &rect, const QColor &col, bool cropToMetadata)
@@ -501,7 +516,8 @@ void DkImageContainerT::checkForFileUpdates()
     if (changed) {
         mFileUpdateTimer.stop();
         if (DkSettingsManager::param().global().askToSaveDeletedFiles) {
-            mEdited = changed;
+            getLoader()->invalidateOriginalSavePoint();
+            mEdited = true;
             emit fileLoadedSignal(true);
         }
         return;
@@ -513,13 +529,13 @@ void DkImageContainerT::checkForFileUpdates()
     // if the user e.g. wants to delete the file while watching
     // it in nomacs
     if (mWaitForUpdate == update_pending && mFileInfo.isReadable()) {
-        mWaitForUpdate = update_loading;
-
-        // do not update edited files
-        if (!isEdited())
+        // Leave the update pending while the user has unsaved edits.
+        if (!isEdited()) {
+            mWaitForUpdate = update_loading;
             loadImageThreaded(true);
-        else
+        } else {
             qInfo() << "I would update now - but the image is edited...";
+        }
     }
 }
 
@@ -882,6 +898,7 @@ bool DkImageContainerT::saveMetaData()
         emit showInfoSignal(tr("Sorry, I could not save metadata: %1").arg(fileName()));
     }
     if (ok) {
+        getLoader()->invalidateOriginalSavePoint();
         mEdited = false;
         getMetaData()->clearExifState();
         emit imageUpdatedSignal();
@@ -921,6 +938,12 @@ void DkImageContainerT::savingFinished()
     } else {
         // unset edited state, but don't drop the history, since we might want to save again
         // the post-save option determines what happens next (file reload/load to tab etc)
+        const QString originalPath = this->filePath();
+        const bool samePath = sInfo.absoluteFilePath() == originalPath;
+        const QString savedTarget = samePath ? QString() : sInfo.canonicalFilePath();
+        if (samePath || (!savedTarget.isEmpty() && savedTarget == QFileInfo(originalPath).canonicalFilePath())) {
+            getLoader()->invalidateOriginalSavePoint();
+        }
         mEdited = false;
         getMetaData()->clearExifState();
 
@@ -979,6 +1002,12 @@ void DkImageContainerT::setEdited(bool edited /* = true */)
 {
     mEdited = edited;
     emit imageUpdatedSignal();
+}
+
+void DkImageContainerT::markFileMissing()
+{
+    getLoader()->invalidateOriginalSavePoint();
+    setEdited();
 }
 
 void DkImageContainerT::setRating(int rating)
