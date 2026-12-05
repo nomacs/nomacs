@@ -177,6 +177,7 @@ public:
     void setMetaData(QSharedPointer<DkMetaDataT> editedMetaData, const QImage &img, const QString &editName);
     void setMetaData(const QString &editName);
     void setEdited(bool edited = true);
+    void markFileMissing();
     void setRating(int rating);
 
 signals:

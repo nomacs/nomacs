@@ -489,6 +489,7 @@ bool DkBasicLoader::loadGeneral(const QString &filePath, QSharedPointer<QByteArr
         {
             setEditImage(img, tr("Original Image"));
         }
+        mHasOriginalSavePoint = !mImages.isEmpty();
 
         if (!enableTransform && validOrientation)
             mFlags |= Flag::ignored_orientation;
@@ -1586,6 +1587,7 @@ void DkBasicLoader::release()
 
     mImages.clear(); // clear history
     mImageIndex = -1;
+    mHasOriginalSavePoint = false;
     mFlags = Flag::none;
 
     // Unload metadata

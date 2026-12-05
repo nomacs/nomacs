@@ -957,7 +957,7 @@ void DkCentralWidget::showViewPort(bool show /* = true */)
         auto imgC = tab->getImage();
         if (imgC && imgC->hasImage() && !DkFileInfo{imgC->filePath()}.exists()) {
             if (DkSettingsManager::param().global().askToSaveDeletedFiles) {
-                imgC->setEdited(true);
+                imgC->markFileMissing();
             }
         }
         tab->getImageLoader()->load(imgC);

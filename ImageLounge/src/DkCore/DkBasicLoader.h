@@ -332,6 +332,14 @@ public:
     void setMinHistorySize(int size);
     void setHistoryIndex(int idx);
     int historyIndex() const;
+    bool hasOriginalSavePoint() const
+    {
+        return mHasOriginalSavePoint;
+    }
+    void invalidateOriginalSavePoint()
+    {
+        mHasOriginalSavePoint = false;
+    }
 
     static QSharedPointer<QByteArray> loadFileToBuffer(const QString &filePath);
 
@@ -437,6 +445,7 @@ protected:
     QVector<DkEditImage> mImages;
     int mMinHistorySize = 2;
     int mImageIndex = 0;
+    bool mHasOriginalSavePoint = false;
     Flags mFlags{Flag::none};
 
 private:
