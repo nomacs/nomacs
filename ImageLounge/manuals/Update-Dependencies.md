@@ -20,7 +20,7 @@ git log
 ```
 find the tag of the latest stable (let's assume it's ``v0.9.1``):
 ```bash
-git checkout master
+git checkout main
 git merge tags/v9.0.1
 ```
 solve all merge conflicts and commit. Delete the project's build folder (i.e. 3rd-party/build/quazip), then:

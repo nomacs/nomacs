@@ -538,7 +538,7 @@ void DkGeneralPreference::createLayout()
             &DkGeneralPreference::onLanguageComboCurrentIndexChanged);
 
     auto *translateLabel = new QLabel(QString("<a "
-                                              "href=\"https://github.com/nomacs/nomacs/blob/master/ImageLounge/manuals/"
+                                              "href=\"https://github.com/nomacs/nomacs/blob/main/ImageLounge/manuals/"
                                               "Translation.md\">%1</a>")
                                           .arg(tr("Help translate nomacs")),
                                       this);

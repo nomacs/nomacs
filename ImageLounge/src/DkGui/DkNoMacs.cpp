@@ -1952,7 +1952,7 @@ void DkNoMacs::startSetup(QString filePath)
 
 void DkNoMacs::updateTranslations()
 {
-    QUrl url("https://github.com/nomacs/nomacs/blob/master/ImageLounge/manuals/Translation.md");
+    QUrl url("https://github.com/nomacs/nomacs/blob/main/ImageLounge/manuals/Translation.md");
     QDesktopServices::openUrl(url);
     return;
 
