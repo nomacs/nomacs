@@ -59,6 +59,7 @@
 #include <qmath.h>
 
 #include <algorithm>
+#include <cstdlib>
 
 #include <exiv2/version.hpp>
 
@@ -1253,7 +1254,11 @@ QString DkUtils::cleanFraction(const QString &frac)
 
         // if exposure time is less than a second -> compute the gcd for nice values (1/500 instead of 2/1000)
         if (nom != 0 && denom != 0) {
-            int gcd = DkMath::gcd(denom, nom);
+            // DkMath::gcd() can be negative; keep the sign on the numerator (-1/3 instead of 1/-3)
+            int gcd = std::abs(DkMath::gcd(denom, nom));
+            if (denom < 0) {
+                gcd = -gcd;
+            }
             cleanFrac = QString::number(nom / gcd);
 
             // do not show fractions like 9/1 -> it is more natural to write 9 in these cases
