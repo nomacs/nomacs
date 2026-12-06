@@ -9,6 +9,16 @@ To change version that will appear in builds:
 
 Everything else should update automatically when re-running cmake.
 
+## Stable AppImage release assets
+
+Publishing a stable release on GitHub starts the **Linux workflow** on the
+release tag. The release builds produce a
+`nomacs-linux-<arch>.AppImage` and matching `.AppImage.zsync` for each
+architecture. Download both files from the workflow artifacts and attach them
+to the release without renaming them. AppImageUpdate uses GitHub's `latest`
+stable release as the update target. Beta releases and development builds
+do not embed that target.
+
 ## Scripts
 While [versionincrement.py](../../scripts/versionincrement.py) increments the current (globally used) nomacs version by updating [version.cache](../../scripts/utils/version.cache):
 ```bash
