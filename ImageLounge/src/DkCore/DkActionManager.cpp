@@ -921,7 +921,7 @@ void DkActionManager::createActions(QWidget *parent)
                     "file_find",
                     DkImage::loadIcon(":/nomacs/img/find.svg"),
                     QObject::tr("&Find && Filter"),
-                    QObject::tr("Find an image"),
+                    QObject::tr("Find an image in the current directory"),
                     QKeySequence::Find);
 
     fileActions.addCheckable(file_recursive,
@@ -1484,7 +1484,7 @@ void DkActionManager::createActions(QWidget *parent)
                               "tools_filter",
                               filterIcon,
                               QObject::tr("&Filter"),
-                              QObject::tr("Find an image"),
+                              QObject::tr("Filter files in the current directory"),
                               no_shortcut,
                               unchecked);
 

@@ -119,7 +119,7 @@ public slots:
     void saveFileList();
     void changeSorting(bool change);
     void goTo();
-    void find(bool filterAction = true);
+    void find();
     void extractImagesFromArchive();
     void trainFormat();
     void exportTiff();

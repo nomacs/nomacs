@@ -64,7 +64,6 @@ public:
     void rotateImage(double angle);
     QSharedPointer<DkImageContainerT> getCurrentImage() const;
     QString filePath() const;
-    QStringList getFileNames() const;
 
     QVector<QSharedPointer<DkImageContainerT>> getImages();
     void setImage(const QImage &img, const QString &editName);

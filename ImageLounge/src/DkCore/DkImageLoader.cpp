@@ -524,16 +524,6 @@ int DkImageLoader::findFileIdx(const QString &filePath, const QVector<QSharedPoi
     return -1;
 }
 
-QStringList DkImageLoader::getFileNames() const
-{
-    QStringList fileNames;
-
-    for (int idx = 0; idx < mImages.size(); idx++)
-        fileNames.append(QFileInfo(mImages[idx]->filePath()).fileName());
-
-    return fileNames;
-}
-
 QVector<QSharedPointer<DkImageContainerT>> DkImageLoader::getImages()
 {
     // support reading dir if image is not loaded yet (which always includes dir scan)

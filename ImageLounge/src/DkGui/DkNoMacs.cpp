@@ -1326,38 +1326,45 @@ void DkNoMacs::openFileEvent(const QString &filePath)
     centralWidget->loadUnique(filePath, newTab);
 }
 
-void DkNoMacs::find(bool filterAction)
+void DkNoMacs::find()
 {
-    if (!getTabWidget()->getCurrentImageLoader())
+    auto loader = getTabWidget()->getCurrentImageLoader();
+    if (!loader) {
         return;
-
-    if (filterAction) {
-        int db = (QObject::sender() == DkActionManager::instance().action(DkActionManager::tools_filter))
-            ? DkSearchDialog::filter_button
-            : DkSearchDialog::find_button;
-        qDebug() << "default button: " << db;
-        auto *searchDialog = new DkSearchDialog(this);
-        searchDialog->setDefaultButton(db);
-
-        searchDialog->setFiles(getTabWidget()->getCurrentImageLoader()->getFileNames());
-        searchDialog->setPath(getTabWidget()->getCurrentImageLoader()->getDirPath());
-
-        connect(searchDialog,
-                &DkSearchDialog::filterSignal,
-                getTabWidget()->getCurrentImageLoader().data(),
-                &DkImageLoader::setFolderFilter);
-        connect(searchDialog, &DkSearchDialog::loadFileSignal, this, [this](const QString &path) {
-            getTabWidget()->load(path);
-        });
-        int answer = searchDialog->exec();
-
-        DkActionManager::instance()
-            .action(DkActionManager::tools_filter)
-            ->setChecked(answer == DkSearchDialog::filter_button);
-    } else {
-        // remove the filter
-        getTabWidget()->getCurrentImageLoader()->setFolderFilter(QString());
     }
+
+    // search dialog is used for both find and filter
+    // - if by find action, filter is cleared first, dialog is always shown
+    // - if by filter action, filter is cleared (off state) or dialog shown
+    QAction *filterAction = DkActionManager::instance().action(DkActionManager::tools_filter);
+    bool filterMode = sender() == filterAction;
+    if (!loader->folderFilter().isEmpty()) {
+        loader->setFolderFilter(QString{});
+        filterAction->setChecked(false);
+        if (filterMode) {
+            return;
+        }
+    }
+
+    auto *searchDialog = new DkSearchDialog(this);
+    if (filterMode) {
+        searchDialog->setMode(DkSearchDialog::Mode::filter);
+    }
+
+    DkFileInfoList files;
+    for (auto &imgC : loader->getImages()) {
+        files += imgC->fileInfo();
+    }
+    searchDialog->setFiles(files);
+
+    connect(searchDialog, &DkSearchDialog::filterSignal, loader.data(), &DkImageLoader::setFolderFilter);
+    connect(searchDialog, &DkSearchDialog::loadFileSignal, this, [this](const QString &path) {
+        getTabWidget()->load(path);
+    });
+
+    (void)searchDialog->exec();
+
+    filterAction->setChecked(!loader->folderFilter().isEmpty());
 }
 
 void DkNoMacs::changeSorting(bool change)

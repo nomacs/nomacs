@@ -451,7 +451,7 @@ DkFileInfoList filterFileName(const QString &word, const DkFileInfoList &list)
 // - keywords separated by space " " (case-insensitive)
 // - regular expression (case-sensitive)
 // - glob pattern (anchored, case-insensitive)
-DkFileInfoList filterInfoList(const QString &query, const DkFileInfoList &list)
+DkFileInfoList DkFileInfo::filterList(const QString &query, const DkFileInfoList &list)
 {
     QStringList keywords = query.split(" ");
     DkFileInfoList result = list;
@@ -575,7 +575,7 @@ DkFileInfoList DkFileInfo::readDirectory(const QString &dirPath, const QString &
 
     // filter with keywords, regexp, or glob
     if (!nameFilter.isEmpty())
-        filtered = filterInfoList(nameFilter, filtered);
+        filtered = filterList(nameFilter, filtered);
 
     // filter duplicate basenames
     if (DkSettingsManager::param().resources().filterDuplicats)
