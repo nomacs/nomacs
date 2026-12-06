@@ -1281,13 +1281,27 @@ void DkViewPort::mouseMoveEvent(QMouseEvent *event)
 {
     if (DkSettingsManager::param().display().showNavigation && event->modifiers() == Qt::NoModifier
         && event->buttons() == Qt::NoButton) {
-        int left = qMin(100, qRound(0.1 * width()));
-        int right = qMax(width() - 100, qRound(0.9 * width()));
+        const int edgeBand = qMin(100, qRound(0.1 * viewport()->width()));
+        int left = edgeBand;
+        int right = viewport()->width() - edgeBand;
 
-        if (event->pos().x() < left) {
+        auto *preview = mController->getFilePreview();
+        if (preview->isActive()) {
+            // Mouse moves over the thumbnail strip do not always reach the viewport.
+            if (preview->getWindowPosition() == DkFadeWidget::pos_west) {
+                const QPoint previewEnd(preview->width(), 0);
+                left = qMin(viewport()->mapFromGlobal(preview->mapToGlobal(previewEnd)).x() + edgeBand, right);
+            } else if (preview->getWindowPosition() == DkFadeWidget::pos_east) {
+                const int previewStart = viewport()->mapFromGlobal(preview->mapToGlobal(QPoint())).x();
+                right = qMax(previewStart - edgeBand, left);
+            }
+        }
+
+        const int mouseX = viewport()->mapFromGlobal(event->globalPosition().toPoint()).x();
+        if (mouseX < left) {
             mNextButton->hide();
             mPrevButton->show();
-        } else if (event->pos().x() > right) {
+        } else if (mouseX > right) {
             mNextButton->show();
             mPrevButton->hide();
         } else {

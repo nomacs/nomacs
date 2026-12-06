@@ -22,3 +22,11 @@ add_nomacs_test(
     DkBatchPaste_test.cpp
 )
 target_link_libraries(test_batch_paste PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
+
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Test)
+add_nomacs_test(
+    test_viewport_navigation
+    integration
+    DkViewportNavigation_test.cpp
+)
+target_link_libraries(test_viewport_navigation PRIVATE Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Test)
