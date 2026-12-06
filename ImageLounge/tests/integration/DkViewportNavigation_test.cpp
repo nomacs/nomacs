@@ -4,11 +4,24 @@
 #include "DkTestFixture.h"
 #include "DkViewPort.h"
 
+#include <QMouseEvent>
 #include <QPushButton>
 #include <QTemporaryDir>
-#include <QtTest/QTest>
+#include <QWindow>
 
 using ViewportNavigationTest = AppTest;
+
+static void sendMouseEvent(QWidget &window,
+                           QEvent::Type type,
+                           const QPoint &position,
+                           Qt::MouseButton button = Qt::NoButton)
+{
+    const Qt::MouseButtons buttons = type == QEvent::MouseButtonPress ? button : Qt::NoButton;
+    QMouseEvent event(type, position, window.mapToGlobal(position), button, buttons, Qt::NoModifier);
+    // Deliver to the window so Qt performs normal child widget hit testing.
+    QApplication::sendEvent(window.windowHandle(), &event);
+    QApplication::processEvents();
+}
 
 TEST_F(ViewportNavigationTest, HoverBesideSideThumbnailsRevealsNavigationButtons)
 {
@@ -44,16 +57,17 @@ TEST_F(ViewportNavigationTest, HoverBesideSideThumbnailsRevealsNavigationButtons
     QWidget *canvas = view->viewport();
 
     const auto hover = [&window, canvas](int x) {
-        QTest::mouseMove(window.windowHandle(), canvas->mapTo(&window, QPoint(x, canvas->height() / 2)));
+        sendMouseEvent(window, QEvent::MouseMove, canvas->mapTo(&window, QPoint(x, canvas->height() / 2)));
     };
     const auto click = [&window, canvas](QPushButton *button, int fromX) {
         const QPoint from = canvas->mapTo(&window, QPoint(fromX, canvas->height() / 2));
         const QPoint position = button->mapTo(&window, button->rect().center());
         for (int step = 1; step <= 8; step++) {
-            QTest::mouseMove(window.windowHandle(), from + (position - from) * step / 8);
+            sendMouseEvent(window, QEvent::MouseMove, from + (position - from) * step / 8);
         }
         EXPECT_TRUE(button->isVisible());
-        QTest::mouseClick(window.windowHandle(), Qt::LeftButton, {}, position);
+        sendMouseEvent(window, QEvent::MouseButtonPress, position, Qt::LeftButton);
+        sendMouseEvent(window, QEvent::MouseButtonRelease, position, Qt::LeftButton);
     };
     const auto showSide = [preview](const QString &label) {
         for (auto *action : preview->findChildren<QAction *>()) {
