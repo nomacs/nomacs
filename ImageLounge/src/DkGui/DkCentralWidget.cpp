@@ -459,6 +459,9 @@ void DkCentralWidget::currentTabChanged(int idx)
     if (getThumbScrollWidget())
         getThumbScrollWidget()->clear();
 
+    bool hasFilter = !tab->getImageLoader()->folderFilter().isEmpty();
+    DkActionManager::instance().action(DkActionManager::tools_filter)->setChecked(hasFilter);
+
     tab->activate();
 
     switch (tab->getMode()) {
