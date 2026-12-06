@@ -69,6 +69,9 @@ public:
      **/
     static DkFileInfoList readDirectory(const QString &dirPath, const QString &nameFilter = {});
 
+    // filter filenames by query string (case-insensitive)
+    static DkFileInfoList filterList(const QString &query, const DkFileInfoList &list);
+
     // fast check if file has supported suffix
     static bool isContainer(const QFileInfo &fileInfo);
 
