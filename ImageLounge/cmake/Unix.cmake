@@ -9,9 +9,6 @@ else()
     add_definitions(-DNDEBUG)
 endif()
 
-# by default use our fork of qpsd with many changes by this point
-option(USE_SYSTEM_LIBQPSD "Use qpsd libary provided by system" OFF)
-
 # search for pkgConfig, needed for exvi2, libraw, and older OpenCV versions
 find_package(PkgConfig)
 
@@ -108,20 +105,6 @@ if(ENABLE_QUAZIP)
         message(FATAL_ERROR "QUAZIP: specified ENABLE_QUAZIP, but QuaZip-1 for Qt${QT_VERSION_MAJOR} was not found")
     endif()
 endif(ENABLE_QUAZIP)
-
-# add libqpsd
-if(USE_SYSTEM_LIBQPSD)
-    find_package(qpsd QUIET)
-    if(NOT QPSD_FOUND)
-        message(
-            FATAL_ERROR
-            "QPSD not found. It's mandatory when used with USE_SYSTEM_LIBQPSD enabled, you can also disable USE_SYSTEM_LIBQPSD"
-        )
-    endif()
-else()
-    file(GLOB LIBQPSD_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/libqpsd/*.cpp")
-    file(GLOB LIBQPSD_HEADERS "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/libqpsd/*.h")
-endif(USE_SYSTEM_LIBQPSD)
 
 if(ENABLE_DBUS)
     find_package(Qt6DBus REQUIRED)

@@ -382,9 +382,6 @@ public:
                         QSharedPointer<QByteArray> ba = QSharedPointer<QByteArray>(),
                         const QByteArray &format = QByteArray());
 
-    bool loadPSD(const QString &filePath,
-                 QImage &img,
-                 QSharedPointer<QByteArray> ba = QSharedPointer<QByteArray>()) const;
     bool loadTIFF(const QString &filePath,
                   QImage &img,
                   QSharedPointer<QByteArray> ba = QSharedPointer<QByteArray>()) const;

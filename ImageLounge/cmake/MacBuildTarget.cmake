@@ -45,7 +45,6 @@ target_link_libraries(
     ${TIFF_LIBRARIES}
     ${QUAZIP_LIBRARIES}
     ${ZLIB_LIBRARY}
-    ${LIBQPSD_LIBRARY}
 )
 
 set_target_properties(${BINARY_NAME} PROPERTIES COMPILE_FLAGS "-DDK_DLL_IMPORT -DNOMINMAX")
@@ -63,8 +62,6 @@ add_library(
     ${NOMACS_RCC}
     ${NOMACS_RC}
     ${QUAZIP_SOURCES}
-    ${LIBQPSD_SOURCES}
-    ${LIBQPSD_HEADERS}
 )
 target_link_libraries(
     ${DLL_CORE_NAME}
@@ -75,7 +72,7 @@ target_link_libraries(
     ${QUAZIP_LIBRARIES}
 )
 
-add_dependencies(${BINARY_NAME} ${DLL_CORE_NAME} ${QUAZIP_DEPENDENCY} ${LIBQPSD_LIBRARY})
+add_dependencies(${BINARY_NAME} ${DLL_CORE_NAME} ${QUAZIP_DEPENDENCY})
 
 target_link_libraries(
     ${BINARY_NAME}
