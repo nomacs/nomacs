@@ -36,7 +36,7 @@ install:
 build_script:
     - mkdir build
     - cd build
-    - cmake -G "NMake Makefiles" -DCMAKE_PREFIX_PATH=%QT6%;%NOMACS_DEPENDENCIES% -DCMAKE_INSTALL_PREFIX=%PWD%\installer\nomacs.x64 -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DOpenCV_DIR=%NOMACS_DEPENDENCIES%/lib -DENABLE_QUAZIP=ON ../ImageLounge
+    - cmake -G "NMake Makefiles" -DCMAKE_PREFIX_PATH=%QT6%;%NOMACS_DEPENDENCIES% -DCMAKE_INSTALL_PREFIX=%PWD%\installer\nomacs.x64 -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DOpenCV_DIR=%NOMACS_DEPENDENCIES%/lib -DENABLE_QUAZIP=ON -DENABLE_TESTING=OFF ../ImageLounge
     - nmake
     - nmake install
     - cd ..
