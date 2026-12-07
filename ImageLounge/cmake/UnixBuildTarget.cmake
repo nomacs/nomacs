@@ -38,8 +38,6 @@ add_library(
     ${NOMACS_RCC}
     ${NOMACS_RC}
     ${QUAZIP_SOURCES}
-    ${LIBQPSD_SOURCES}
-    ${LIBQPSD_HEADERS}
 )
 target_link_libraries(
     ${DLL_CORE_NAME}
@@ -49,7 +47,6 @@ target_link_libraries(
     ${TIFF_LIBRARIES}
     ${QUAZIP_LIBRARIES}
     ${ZLIB_LIBRARY}
-    ${LIBQPSD_LIBRARY}
 )
 
 set_property(
@@ -58,7 +55,7 @@ set_property(
 )
 set_property(TARGET ${DLL_CORE_NAME} PROPERTY SOVERSION ${NOMACS_VERSION_MAJOR})
 
-add_dependencies(${BINARY_NAME} ${DLL_CORE_NAME} ${QUAZIP_DEPENDENCY} ${LIBQPSD_LIBRARY})
+add_dependencies(${BINARY_NAME} ${DLL_CORE_NAME} ${QUAZIP_DEPENDENCY})
 
 target_link_libraries(${BINARY_NAME} Qt::Widgets Qt::Gui)
 target_link_libraries(

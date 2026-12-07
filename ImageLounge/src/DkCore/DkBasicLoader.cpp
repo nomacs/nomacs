@@ -75,8 +75,6 @@
 #ifdef Q_OS_WIN
 #include <olectl.h>
 #pragma comment(lib, "oleaut32.lib")
-#else
-#include "qpsdhandler.h"
 #endif // Q_OS_WIN
 
 #include <filesystem>
@@ -280,7 +278,6 @@ bool DkBasicLoader::loadGeneral(const QString &filePath, QSharedPointer<QByteArr
                                               "iiq",
                                               "raf"};
     static const QList<QByteArray> tiffFormats{"tif", "tiff"};
-    static const QList<QByteArray> psdFormats{"psb", "psd"};
     static const QList<QByteArray> jpegFormats{"jpg", "jpeg"};
 
     //
@@ -290,7 +287,6 @@ bool DkBasicLoader::loadGeneral(const QString &filePath, QSharedPointer<QByteArr
     // - Qt should get first attempt as it is more actively maintained (in case of future CVEs etc)
     // - Qt 5.15 TGA plugin cannot read some TGAs correctly, and won't report an error, so try ours first
     // - tiff after Qt as that also has support
-    // - psd after Qt as KImageFormats has support
     // - roh/vec go last since they are rarely used, I can't source a test file for either
     //
     // We prefer our RAW loader over KImageFormats
@@ -346,12 +342,6 @@ bool DkBasicLoader::loadGeneral(const QString &filePath, QSharedPointer<QByteArr
     if (loader.isNull() && tiffFormats.contains(suffix)) {
         if (loadTIFF(mFile, img, ba))
             loader = "tiff";
-    }
-
-    // PSD loader
-    if (loader.isNull() && psdFormats.contains(suffix)) {
-        if (loadPSD(mFile, img, ba))
-            loader = "psd";
     }
 
 #ifdef WITH_LIBRAW
@@ -657,41 +647,6 @@ bool DkBasicLoader::loadRAW(const QString &filePath, QImage &img, QSharedPointer
 
     return success;
 }
-
-#ifdef Q_OS_WIN
-bool DkBasicLoader::loadPSD(const QString &, QImage &, QSharedPointer<QByteArray>) const
-{
-    qWarning() << "built-in PSD loader unsupported on Windows, you will need a Qt plugin";
-    return false;
-}
-#else
-bool DkBasicLoader::loadPSD(const QString &filePath, QImage &img, QSharedPointer<QByteArray> ba) const
-{
-    // load from file?
-    std::unique_ptr<QIODevice> file;
-    if (!ba || ba->isEmpty()) {
-        file = std::make_unique<QFile>(filePath);
-    } else {
-        file = std::make_unique<QBuffer>(ba.data());
-    }
-
-    if (!file->open(QIODevice::ReadOnly)) {
-        qWarning() << "[PSD] failed to open file" << file->errorString();
-        return false;
-    }
-
-    QPsdHandler psdHandler;
-    psdHandler.setDevice(file.get()); // QFile is an IODevice
-    // psdHandler.setFormat(fileInfo.suffix().toLocal8Bit());
-
-    if (!psdHandler.canRead(file.get())) {
-        qWarning() << "[PSD] invalid psd file" << filePath;
-        return false;
-    }
-
-    return psdHandler.read(&img);
-}
-#endif // !Q_OS_WIN
 
 #ifndef WITH_LIBTIFF
 bool DkBasicLoader::loadTIFF(const QString &, QImage &, QSharedPointer<QByteArray>) const
