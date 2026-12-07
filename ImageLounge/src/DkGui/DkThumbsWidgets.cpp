@@ -2504,6 +2504,13 @@ QRegion DkThumbScrollWidget::getFramelessMask() const
     return mask;
 }
 
+void DkThumbScrollWidget::setFolderFilter(const QString &filter)
+{
+    // prevent filterChangeSignal, since can originate from loader
+    QSignalBlocker blocker(mFilterEdit);
+    mFilterEdit->setText(filter);
+}
+
 void DkThumbScrollWidget::setDir(const QString &dirPath)
 {
     if (isVisible())
@@ -2518,9 +2525,7 @@ void DkThumbScrollWidget::setVisible(bool visible)
 
         connectToActions(visible);
 
-        if (visible) {
-            mFilterEdit->setText("");
-        } else {
+        if (!visible) {
             mThumbsScene->cancelLoading();
         }
 

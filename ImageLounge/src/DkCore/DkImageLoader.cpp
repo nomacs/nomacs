@@ -1876,9 +1876,14 @@ QImage DkImageLoader::getPixmap()
 
 void DkImageLoader::setFolderFilter(const QString &filter)
 {
-    mFolderFilterString = filter;
-    mDirUpdated = true;
-    loadDir(mCurrentDir); // simulate a folder update operation
+    if (filter != mFolderFilterString) {
+        mFolderFilterString = filter;
+        mDirUpdated = true;
+        emit filterChangedSignal(mFolderFilterString);
+        if (!signalsBlocked()) { // prevent expensive reloads from background tabs
+            loadDir(mCurrentDir); // simulate a folder update operation
+        }
+    }
 }
 
 void DkImageLoader::setCurrentDir(const DkFileInfo &info)
