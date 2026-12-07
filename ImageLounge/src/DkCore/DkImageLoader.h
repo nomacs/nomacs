@@ -120,6 +120,7 @@ signals:
     void updateDirSignal(QVector<QSharedPointer<DkImageContainerT>> images) const;
     void imageHasGPSSignal(bool hasGPS) const;
     void saveStartedSignal(QSharedPointer<nmc::DkImageContainerT> imgC, nmc::DkImageLoader::SaveReason reason) const;
+    void filterChangedSignal(const QString &filter) const;
 
 public slots:
     void undo();

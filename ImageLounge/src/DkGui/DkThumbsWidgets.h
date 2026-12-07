@@ -366,6 +366,7 @@ public:
 
     QRegion getFramelessMask() const;
 
+    void setFolderFilter(const QString &filter);
 public slots:
     void setVisible(bool visible) override;
     void updateThumbs(QVector<QSharedPointer<DkImageContainerT>> thumbs);

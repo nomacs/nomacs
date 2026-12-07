@@ -1340,7 +1340,6 @@ void DkNoMacs::find()
     bool filterMode = sender() == filterAction;
     if (!loader->folderFilter().isEmpty()) {
         loader->setFolderFilter(QString{});
-        filterAction->setChecked(false);
         if (filterMode) {
             return;
         }
@@ -1363,8 +1362,6 @@ void DkNoMacs::find()
     });
 
     (void)searchDialog->exec();
-
-    filterAction->setChecked(!loader->folderFilter().isEmpty());
 }
 
 void DkNoMacs::changeSorting(bool change)
