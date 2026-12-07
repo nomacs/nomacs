@@ -519,6 +519,11 @@ void DkCentralWidget::connectLoader(QSharedPointer<DkImageLoader> loader) const
             this,
             &DkCentralWidget::saveStarted,
             Qt::UniqueConnection);
+    connect(loader.data(),
+            &DkImageLoader::filterChangedSignal,
+            this,
+            &DkCentralWidget::folderFilterChanged,
+            Qt::UniqueConnection);
 }
 
 void DkCentralWidget::paintEvent(QPaintEvent *)
@@ -838,6 +843,19 @@ void DkCentralWidget::imageLoaded(QSharedPointer<DkImageContainerT> img)
     updateTab(tabInfo);
 }
 
+void DkCentralWidget::folderFilterChanged(const QString &filter)
+{
+    // update widget state related to the loader's folder filter
+    // NOTE: do not call DkImageLoader::setFolderFilter() here (transitively)
+    auto *filterAction = DkActionManager::instance().action(DkActionManager::tools_filter);
+    filterAction->setChecked(!filter.isEmpty());
+
+    auto *thumbScene = getThumbScrollWidget();
+    if (thumbScene) {
+        thumbScene->setFolderFilter(filter);
+    }
+}
+
 void DkCentralWidget::saveStarted(QSharedPointer<DkImageContainerT> imgC, DkImageLoader::SaveReason reason)
 {
     // Keep track of images we are saving, if we move to the next image,
@@ -923,6 +941,7 @@ void DkCentralWidget::showThumbView(bool show)
 
         auto imageLoader = tabInfo->getImageLoader();
 
+        tw->setFolderFilter(imageLoader->folderFilter());
         tw->getThumbWidget()->setImageLoader(imageLoader);
         tw->updateThumbs(imageLoader->getImages());
 
