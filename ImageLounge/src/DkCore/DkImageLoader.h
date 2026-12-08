@@ -180,7 +180,6 @@ public slots:
     // new slots
     void currentImageUpdated() const;
     void imageLoaded(bool loaded = false);
-    void imagesSorted();
 
     /**
      * promptSaveBeforeUnload checks whether the image has been edited,
@@ -206,9 +205,7 @@ protected:
     int getSubFolderIdx(int fromIdx, bool forward) const;
     void updateHistory();
     void sortImages();
-    void sortImagesThreaded(QVector<QSharedPointer<DkImageContainerT>> images);
     void createImages(const DkFileInfoList &files, bool sort = true);
-    QVector<QSharedPointer<DkImageContainerT>> sortImages(QVector<QSharedPointer<DkImageContainerT>> images) const;
     void receiveUpdates(bool connectSignals);
 
     static QStringList getFoldersRecursive(const QString &dirPath);
@@ -253,11 +250,8 @@ protected:
     QStringList mSubFolders;
     QVector<QSharedPointer<DkImageContainerT>> mImages;
     QSharedPointer<DkImageContainerT> mCurrentImage;
-    bool mSortingImages = false;
-    bool mSortingIsDirty = false;
     bool mOrientationWarningShown = false;
     bool mSaveOrientationWarningShown = false;
-    QFutureWatcher<QVector<QSharedPointer<DkImageContainerT>>> mCreateImageWatcher;
     QVector<QMetaObject::Connection> mActionConns;
     QSet<QString> mFileSet{};
 };
