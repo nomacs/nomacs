@@ -214,6 +214,7 @@ endif()
 
 if(MSVC)
     include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/WinBuildTarget-qt6.cmake)
+    include(${CMAKE_CURRENT_SOURCE_DIR}/wix-installer/WinInstaller.cmake)
 elseif(APPLE)
     include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/MacBuildTarget.cmake)
 elseif(MINGW)
