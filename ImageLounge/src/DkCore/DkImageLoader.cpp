@@ -76,25 +76,13 @@ DkImageLoader::DkImageLoader()
     connect(mDirWatcher, &QFileSystemWatcher::directoryChanged, this, &DkImageLoader::directoryChanged);
     connect(mDirWatcher, &QFileSystemWatcher::fileChanged, this, &DkImageLoader::directoryChanged); // for containers
 
-    mSortingIsDirty = false;
-    mSortingImages = false;
-
-    connect(&mCreateImageWatcher,
-            &QFutureWatcher<QVector<QSharedPointer<DkImageContainerT>>>::finished,
-            this,
-            &DkImageLoader::imagesSorted);
-
     mLoadDirTimer.setSingleShot(true);
     connect(&mLoadDirTimer, &QTimer::timeout, this, [this]() {
         loadDir(mCurrentDir, false);
     });
 }
 
-DkImageLoader::~DkImageLoader()
-{
-    if (mCreateImageWatcher.isRunning())
-        mCreateImageWatcher.blockSignals(true);
-}
+DkImageLoader::~DkImageLoader() = default;
 
 bool DkImageLoader::updateDirContents(const DkFileInfoList &files)
 {
@@ -174,38 +162,6 @@ void DkImageLoader::loadDirRecursive(const QString &newDirPath)
     this->loadDir(newDirPath, true);
 }
 
-void DkImageLoader::sortImagesThreaded(QVector<QSharedPointer<DkImageContainerT>> images)
-{
-    if (mSortingImages) {
-        mSortingIsDirty = true;
-        return;
-    }
-
-    mSortingIsDirty = false;
-    mSortingImages = true;
-    mCreateImageWatcher.setFuture(QtConcurrent::run([&, images] {
-        return sortImages(images);
-    }));
-
-    qDebug() << "sorting images threaded...";
-}
-
-void DkImageLoader::imagesSorted()
-{
-    mSortingImages = false;
-    mImages = mCreateImageWatcher.result();
-
-    if (mSortingIsDirty) {
-        qDebug() << "re-sorting because it's dirty...";
-        sortImagesThreaded(mImages);
-        return;
-    }
-
-    emitDirUpdated();
-
-    updateDirWatcher();
-}
-
 void DkImageLoader::updateDirWatcher()
 {
     // the watched dir didn't necessarily change but we'll do this anyways
@@ -252,14 +208,6 @@ void DkImageLoader::createImages(const DkFileInfoList &files, bool sort)
     }
 
     updateDirWatcher();
-}
-
-QVector<QSharedPointer<DkImageContainerT>> DkImageLoader::sortImages(
-    QVector<QSharedPointer<DkImageContainerT>> images) const
-{
-    // this is dead code and could crash, see sort() for a correct way to do it
-    // std::sort(images.begin(), images.end(), imageContainerLessThanPtr);
-    return images;
 }
 
 /**
