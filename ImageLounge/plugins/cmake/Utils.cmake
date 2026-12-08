@@ -144,11 +144,14 @@ macro(NMC_CREATE_TARGETS)
             set(VS_PATH "${VS_PATH}/../../Common7/IDE/Remote Debugger/x86")
         endif()
 
-        message(STATUS "${PROJECT_NAME} \t v${PLUGIN_VERSION} \t will be installed to: ${NOMACS_INSTALL_DIRECTORY}")
-
-        set(PACKAGE_DIR ${NOMACS_INSTALL_DIRECTORY}/nomacs.${PLUGIN_ARCHITECTURE}/plugins/)
+        set(PACKAGE_DIR "bin/plugins")
         install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${PACKAGE_DIR} CONFIGURATIONS Release)
         install(FILES ${ADDITIONAL_DLLS} DESTINATION ${PACKAGE_DIR} CONFIGURATIONS Release)
+
+        message(
+            STATUS
+            "${PROJECT_NAME} \t v${PLUGIN_VERSION} \t will be installed to: ${CMAKE_INSTALL_PREFIX}/${PACKAGE_DIR}"
+        )
     elseif(UNIX)
         set_target_properties(
             ${PROJECT_NAME}

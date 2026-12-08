@@ -7,10 +7,10 @@ def pack(base: str):
     version = version()
 
     pname = "nomacs-" + version
-    binarydir = "/installer/nomacs.x64"
+    binarydir = "/installer/nomacs.x64/bin"
     dstdir = "/installer/" + pname
     licenses = "/ImageLounge/license"
-    
+
     zipname = "nomacs-portable-win.zip"
     zippath = base + "/installer/" + zipname
     dst = base + dstdir

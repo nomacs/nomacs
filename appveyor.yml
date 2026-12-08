@@ -34,17 +34,19 @@ install:
     - call "%VCVARS%"
 
 build_script:
+    - set NOMACS_INSTALLER=%CD%\installer\nomacs.x64
     - mkdir build
     - cd build
-    - cmake -G "NMake Makefiles" -DCMAKE_PREFIX_PATH=%QT6%;%NOMACS_DEPENDENCIES% -DCMAKE_INSTALL_PREFIX=%PWD%\installer\nomacs.x64 -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DOpenCV_DIR=%NOMACS_DEPENDENCIES%/lib -DENABLE_QUAZIP=ON -DENABLE_TESTING=OFF ../ImageLounge
+    - cmake -G "NMake Makefiles" -DCMAKE_PREFIX_PATH=%QT6%;%NOMACS_DEPENDENCIES% -DCMAKE_INSTALL_PREFIX=%NOMACS_INSTALLER% -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DOpenCV_DIR=%NOMACS_DEPENDENCIES%/lib -DENABLE_QUAZIP=ON -DENABLE_TESTING=OFF ../ImageLounge
     - nmake
     - nmake install
+    - cpack -B ../installer
     - cd ..
 
 after_build:
     - cd installer
     # make msi installer & sign nomacs
-    - call make-msi-setup.bat %certpwd%
+    #- call make-msi-setup.bat %certpwd%
     #- call make-inno-setup.bat %certpwd%
     - call python ../scripts/make-portable.py
 
@@ -58,6 +60,6 @@ artifacts:
 #    - path: 'installer/nomacs-setup-x64.exe'
 #      name: nomacs-multi-user-installer
 
-    - path: 'installer/nomacs.x64/translations'
+    - path: 'installer/nomacs.x64/bin/translations'
       name: translations
       type: zip
