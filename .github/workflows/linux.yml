@@ -2,8 +2,8 @@ name: Linux workflow
 on:
   workflow_dispatch:
     inputs:
-      appimage_updates:
-        description: Include update information and .zsync files in release AppImages
+      stable_release:
+        description: Build stable release assets, including AppImage update files
         type: boolean
         default: false
   push:
@@ -124,7 +124,7 @@ jobs:
       - name: Build AppImage
         if: matrix.config.appimage
         env:
-          APPIMAGE_UPDATES: ${{ github.event_name == 'workflow_dispatch' && inputs.appimage_updates && startsWith(matrix.config.name, 'release-') }}
+          APPIMAGE_UPDATES: ${{ inputs.stable_release && startsWith(matrix.config.name, 'release-') }}
         run: |
           cd "${GITHUB_WORKSPACE}/build"
           if [ "$APPIMAGE_UPDATES" = true ]; then
@@ -149,7 +149,7 @@ jobs:
           retention-days: 30
 
       - name: Upload Stable AppImage Update File
-        if: github.event_name == 'workflow_dispatch' && inputs.appimage_updates && startsWith(matrix.config.name, 'release-')
+        if: inputs.stable_release && startsWith(matrix.config.name, 'release-')
         uses: actions/upload-artifact@v7
         with:
           path: build/nomacs-linux-*.AppImage.zsync

@@ -12,13 +12,13 @@ Everything else should update automatically when re-running cmake.
 ## Stable AppImage release assets
 
 After updating the version files, run the **Linux workflow** manually on the
-release branch or tag. For a stable release, enable `appimage_updates` to
+release branch or tag. For a stable release, enable `stable_release` to
 produce a `nomacs-linux-<arch>.AppImage` and matching `.AppImage.zsync` for
 each release architecture. Validate the AppImages and attach both files to
 the draft release with their original names. Publish the validated draft as
 the latest release so AppImageUpdate can find the update files.
 
-Leave `appimage_updates` off for beta releases and development builds. The
+Leave `stable_release` off for beta releases and development builds. The
 option is off by default.
 
 ## Scripts
