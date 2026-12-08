@@ -1,8 +1,11 @@
 name: Linux workflow
-on: 
+on:
   workflow_dispatch:
-  release:
-    types: [published]
+    inputs:
+      appimage_updates:
+        description: Include update information and .zsync files in release AppImages
+        type: boolean
+        default: false
   push:
     branches:
       - main
@@ -20,7 +23,6 @@ on:
 
 jobs:
   build:
-    if: github.event_name != 'release' || (github.repository == 'nomacs/nomacs' && !github.event.release.prerelease)
     runs-on: ${{ matrix.config.runner }}
     name: build (${{ matrix.config.name }})
     strategy:
@@ -122,11 +124,16 @@ jobs:
       - name: Build AppImage
         if: matrix.config.appimage
         env:
-          STABLE_APPIMAGE: ${{ github.event_name == 'release' && startsWith(matrix.config.name, 'release-') }}
+          APPIMAGE_UPDATES: ${{ github.event_name == 'workflow_dispatch' && inputs.appimage_updates && startsWith(matrix.config.name, 'release-') }}
         run: |
           cd "${GITHUB_WORKSPACE}/build"
-          if [ "$STABLE_APPIMAGE" = true ]; then
-            bash ../scripts/build-stable-appimage.sh "$GITHUB_REF_NAME"
+          if [ "$APPIMAGE_UPDATES" = true ]; then
+            LDAI_OUTPUT="nomacs-linux-$(uname -m).AppImage"
+            export LDAI_OUTPUT
+            export LDAI_UPDATE_INFORMATION="gh-releases-zsync|nomacs|nomacs|latest|$LDAI_OUTPUT.zsync"
+            ninja appimage
+            test -s "$LDAI_OUTPUT"
+            LC_ALL=C grep -aFxq "URL: $LDAI_OUTPUT" "$LDAI_OUTPUT.zsync"
           else
             ninja appimage
             mv -v nomacs*.AppImage "nomacs-${{ steps.get_version.outputs.BUILD }}-${{ matrix.config.name }}.AppImage"
@@ -142,7 +149,7 @@ jobs:
           retention-days: 30
 
       - name: Upload Stable AppImage Update File
-        if: github.event_name == 'release' && startsWith(matrix.config.name, 'release-')
+        if: github.event_name == 'workflow_dispatch' && inputs.appimage_updates && startsWith(matrix.config.name, 'release-')
         uses: actions/upload-artifact@v7
         with:
           path: build/nomacs-linux-*.AppImage.zsync
