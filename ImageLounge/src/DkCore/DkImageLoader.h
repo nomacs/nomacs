@@ -32,6 +32,7 @@
 #include <QTimer>
 
 #include "DkImageContainer.h"
+#include "DkSettings.h"
 
 #ifdef Q_OS_LINUX
 typedef unsigned char byte;
@@ -69,7 +70,6 @@ public:
     void setImage(const QImage &img, const QString &editName);
     void setImage(QSharedPointer<DkImageContainerT> img);
     void setCurrentImage(QSharedPointer<DkImageContainerT> newImg);
-    void sort();
 
     // file selection
     void firstFile();
@@ -107,6 +107,18 @@ public:
         paste, // save forced by pasting or dropping image buffer
         temporary, // saving temporary file
     };
+
+    SortMode sortMode() const
+    {
+        return mSortMode;
+    }
+
+    Qt::SortOrder sortOrder() const
+    {
+        return mSortOrder;
+    }
+
+    void sort(SortMode mode, Qt::SortOrder order);
 
 signals:
     void updateSpinnerSignalDelayed(bool start = false, int timeDelayed = 700) const;
@@ -254,5 +266,7 @@ protected:
     bool mSaveOrientationWarningShown = false;
     QVector<QMetaObject::Connection> mActionConns;
     QSet<QString> mFileSet{};
+    SortMode mSortMode{};
+    Qt::SortOrder mSortOrder{};
 };
 }

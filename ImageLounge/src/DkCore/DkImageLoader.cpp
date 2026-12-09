@@ -80,6 +80,9 @@ DkImageLoader::DkImageLoader()
     connect(&mLoadDirTimer, &QTimer::timeout, this, [this]() {
         loadDir(mCurrentDir, false);
     });
+
+    mSortMode = DkSettingsManager::param().global().sortMode;
+    mSortOrder = DkSettingsManager::param().global().sortDir;
 }
 
 DkImageLoader::~DkImageLoader() = default;
@@ -283,8 +286,8 @@ QSharedPointer<DkImageContainerT> DkImageLoader::getSkippedImage(int skipIdx,
             // locate where it would be in sorted order
             qDebug() << "missing file" << mCurrentImage->filePath();
 
-            bool sortAscending = DkSettingsManager::param().global().sortDir == DkSettings::sort_ascending;
-            const auto isLessThan = DkImageContainer::compareFunc();
+            bool sortAscending = mSortOrder == Qt::AscendingOrder;
+            const auto isLessThan = DkImageContainer::compareFunc(mSortMode);
 
             currFileIdx = 0;
             for (; currFileIdx < mImages.size(); currFileIdx++) {
@@ -1727,6 +1730,16 @@ void DkImageLoader::updateCacher(QSharedPointer<DkImageContainerT> imgC)
     qDebug() << "[Cacher] created in" << dt << "(" << mem + totalMem << "MB)";
 }
 
+void DkImageLoader::sort(SortMode mode, Qt::SortOrder order)
+{
+    if (mode != mSortMode || order != mSortOrder) {
+        mSortMode = mode;
+        mSortOrder = order;
+        sortImages();
+        emitDirUpdated();
+    }
+}
+
 void DkImageLoader::sortImages()
 {
     for (auto &img : std::as_const(mImages))
@@ -1735,19 +1748,13 @@ void DkImageLoader::sortImages()
             return;
         }
 
-    bool ascending = DkSettingsManager::param().global().sortDir == DkSettings::sort_ascending;
+    bool ascending = mSortOrder == Qt::AscendingOrder;
 
-    auto cmp = DkImageContainer::compareFunc();
+    auto cmp = DkImageContainer::compareFunc(mSortMode);
 
     std::sort(mImages.begin(), mImages.end(), cmp);
     if (!ascending)
         std::reverse(mImages.begin(), mImages.end());
-}
-
-void DkImageLoader::sort()
-{
-    sortImages();
-    emitDirUpdated();
 }
 
 void DkImageLoader::currentImageUpdated() const
