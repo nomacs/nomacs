@@ -273,14 +273,6 @@ void DkNoMacs::createActions()
     connect(am.action(DkActionManager::file_recursive), &QAction::triggered, this, &DkNoMacs::setRecursiveScan);
     connect(am.action(DkActionManager::file_exit), &QAction::triggered, this, &DkNoMacs::close);
 
-    connect(am.action(DkActionManager::sort_filename), &QAction::triggered, this, &DkNoMacs::changeSorting);
-    connect(am.action(DkActionManager::sort_file_size), &QAction::triggered, this, &DkNoMacs::changeSorting);
-    connect(am.action(DkActionManager::sort_date_created), &QAction::triggered, this, &DkNoMacs::changeSorting);
-    connect(am.action(DkActionManager::sort_date_modified), &QAction::triggered, this, &DkNoMacs::changeSorting);
-    connect(am.action(DkActionManager::sort_random), &QAction::triggered, this, &DkNoMacs::changeSorting);
-    connect(am.action(DkActionManager::sort_ascending), &QAction::triggered, this, &DkNoMacs::changeSorting);
-    connect(am.action(DkActionManager::sort_descending), &QAction::triggered, this, &DkNoMacs::changeSorting);
-
     connect(am.action(DkActionManager::panel_menubar), &QAction::toggled, this, [this](bool checked) {
         auto appMode = DkSettingsManager::param().app().currentAppMode;
         // frameless and fullscreen hide by default, so toggling menubar visiblity should not be permanent.
@@ -1362,44 +1354,6 @@ void DkNoMacs::find()
     });
 
     (void)searchDialog->exec();
-}
-
-void DkNoMacs::changeSorting(bool change)
-{
-    auto sortMode = DkSettingsManager::param().global().sortMode;
-    auto sortOrder = DkSettingsManager::param().global().sortDir;
-    if (change) {
-        QString senderName = QObject::sender()->objectName();
-
-        if (senderName == "sort_filename")
-            sortMode = SortMode::filename;
-        else if (senderName == "sort_file_size")
-            sortMode = SortMode::file_size;
-        else if (senderName == "sort_date_created")
-            sortMode = SortMode::date_created;
-        else if (senderName == "sort_date_modified")
-            sortMode = SortMode::date_modified;
-        else if (senderName == "sort_random")
-            sortMode = SortMode::random;
-        else if (senderName == "sort_ascending")
-            sortOrder = Qt::AscendingOrder;
-        else if (senderName == "sort_descending")
-            sortOrder = Qt::DescendingOrder;
-
-        if (getTabWidget()->getCurrentImageLoader())
-            getTabWidget()->getCurrentImageLoader()->sort();
-
-        DkSettingsManager::param().global().sortMode = sortMode;
-        DkSettingsManager::param().global().sortDir = sortOrder;
-    }
-
-    QVector<QAction *> sortActions = DkActionManager::instance().sortActions();
-    for (int idx = 0; idx < sortActions.size(); idx++) {
-        if (idx < DkActionManager::sort_ascending)
-            sortActions[idx]->setChecked(idx == static_cast<int>(sortMode));
-        else if (idx >= DkActionManager::sort_ascending)
-            sortActions[idx]->setChecked(idx - DkActionManager::sort_ascending == sortOrder);
-    }
 }
 
 void DkNoMacs::goTo()

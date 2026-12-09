@@ -163,6 +163,7 @@ public slots:
     void showPreferences(bool show = true);
     void showTabs(bool show = true);
     void pasteImage();
+    void changeSorting(bool change);
 
     // load file/dir to current tab
     void load(const QString &path);
