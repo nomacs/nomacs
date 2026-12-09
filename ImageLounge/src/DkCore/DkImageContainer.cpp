@@ -224,18 +224,19 @@ DkImageContainer::compareFunc()
 
     switch ((DkSettings::sortMode)mode) {
     case DkSettings::sort_filename:
+    case SortMode::filename:
         cmp = &DkUtils::compFilename;
         break;
-    case DkSettings::sort_date_created:
+    case SortMode::date_created:
         cmp = &DkUtils::compDateCreated;
         break;
-    case DkSettings::sort_file_size:
+    case SortMode::file_size:
         cmp = &DkUtils::compFileSize;
         break;
-    case DkSettings::sort_date_modified:
+    case SortMode::date_modified:
         cmp = &DkUtils::compDateModified;
         break;
-    case DkSettings::sort_random:
+    case SortMode::random:
         cmp = &DkUtils::compRandom;
         break;
     default:
