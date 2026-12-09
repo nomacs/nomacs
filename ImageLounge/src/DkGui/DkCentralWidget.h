@@ -163,7 +163,6 @@ public slots:
     void showPreferences(bool show = true);
     void showTabs(bool show = true);
     void pasteImage();
-    void changeSorting(bool change);
 
     // load file/dir to current tab
     void load(const QString &path);
@@ -217,6 +216,9 @@ protected:
     DkThumbScrollWidget *createThumbScrollWidget();
     DkBatchWidget *createBatch();
     void createViewPort();
+
+    void changeSorting(bool change);
+    void updateSortActions(SortMode sortMode, Qt::SortOrder sortOrder);
 
     enum {
         viewport_widget,
