@@ -117,7 +117,6 @@ public slots:
     void openQuickLaunch();
     void openFileList();
     void saveFileList();
-    void changeSorting(bool change);
     void goTo();
     void find();
     void extractImagesFromArchive();
