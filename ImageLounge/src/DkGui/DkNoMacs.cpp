@@ -1366,37 +1366,39 @@ void DkNoMacs::find()
 
 void DkNoMacs::changeSorting(bool change)
 {
-    // TODO: move to image loader?!
-
+    auto sortMode = DkSettingsManager::param().global().sortMode;
+    auto sortOrder = DkSettingsManager::param().global().sortDir;
     if (change) {
         QString senderName = QObject::sender()->objectName();
 
         if (senderName == "sort_filename")
-            DkSettingsManager::param().global().sortMode = DkSettings::sort_filename;
+            sortMode = SortMode::filename;
         else if (senderName == "sort_file_size")
-            DkSettingsManager::param().global().sortMode = DkSettings::sort_file_size;
+            sortMode = SortMode::file_size;
         else if (senderName == "sort_date_created")
-            DkSettingsManager::param().global().sortMode = DkSettings::sort_date_created;
+            sortMode = SortMode::date_created;
         else if (senderName == "sort_date_modified")
-            DkSettingsManager::param().global().sortMode = DkSettings::sort_date_modified;
+            sortMode = SortMode::date_modified;
         else if (senderName == "sort_random")
-            DkSettingsManager::param().global().sortMode = DkSettings::sort_random;
+            sortMode = SortMode::random;
         else if (senderName == "sort_ascending")
-            DkSettingsManager::param().global().sortDir = DkSettings::sort_ascending;
+            sortOrder = Qt::AscendingOrder;
         else if (senderName == "sort_descending")
-            DkSettingsManager::param().global().sortDir = DkSettings::sort_descending;
+            sortOrder = Qt::DescendingOrder;
 
         if (getTabWidget()->getCurrentImageLoader())
             getTabWidget()->getCurrentImageLoader()->sort();
+
+        DkSettingsManager::param().global().sortMode = sortMode;
+        DkSettingsManager::param().global().sortDir = sortOrder;
     }
 
     QVector<QAction *> sortActions = DkActionManager::instance().sortActions();
     for (int idx = 0; idx < sortActions.size(); idx++) {
         if (idx < DkActionManager::sort_ascending)
-            sortActions[idx]->setChecked(idx == DkSettingsManager::param().global().sortMode);
+            sortActions[idx]->setChecked(idx == static_cast<int>(sortMode));
         else if (idx >= DkActionManager::sort_ascending)
-            sortActions[idx]->setChecked(idx - DkActionManager::sort_ascending
-                                         == DkSettingsManager::param().global().sortDir);
+            sortActions[idx]->setChecked(idx - DkActionManager::sort_ascending == sortOrder);
     }
 }
 
