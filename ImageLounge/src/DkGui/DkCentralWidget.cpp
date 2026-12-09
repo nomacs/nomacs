@@ -467,8 +467,11 @@ void DkCentralWidget::currentTabChanged(int idx)
     if (getThumbScrollWidget())
         getThumbScrollWidget()->clear();
 
-    bool hasFilter = !tab->getImageLoader()->folderFilter().isEmpty();
+    auto loader = tab->getImageLoader();
+    bool hasFilter = !loader->folderFilter().isEmpty();
     DkActionManager::instance().action(DkActionManager::tools_filter)->setChecked(hasFilter);
+
+    updateSortActions(loader->sortMode(), loader->sortOrder());
 
     tab->activate();
 
@@ -1578,6 +1581,17 @@ void DkCentralWidget::pasteImage()
         setInfo("Clipboard has no image...");
 }
 
+void DkCentralWidget::updateSortActions(SortMode sortMode, Qt::SortOrder sortOrder)
+{
+    QVector<QAction *> sortActions = DkActionManager::instance().sortActions();
+    for (int idx = 0; idx < sortActions.size(); idx++) {
+        if (idx < DkActionManager::sort_ascending)
+            sortActions[idx]->setChecked(idx == static_cast<int>(sortMode));
+        else if (idx >= DkActionManager::sort_ascending)
+            sortActions[idx]->setChecked(idx - DkActionManager::sort_ascending == sortOrder);
+    }
+}
+
 void DkCentralWidget::changeSorting(bool change)
 {
     auto sortMode = DkSettingsManager::param().global().sortMode;
@@ -1606,13 +1620,7 @@ void DkCentralWidget::changeSorting(bool change)
         DkSettingsManager::param().global().sortDir = sortOrder;
     }
 
-    QVector<QAction *> sortActions = DkActionManager::instance().sortActions();
-    for (int idx = 0; idx < sortActions.size(); idx++) {
-        if (idx < DkActionManager::sort_ascending)
-            sortActions[idx]->setChecked(idx == static_cast<int>(sortMode));
-        else if (idx >= DkActionManager::sort_ascending)
-            sortActions[idx]->setChecked(idx - DkActionManager::sort_ascending == sortOrder);
-    }
+    updateSortActions(sortMode, sortOrder);
 }
 
 void DkCentralWidget::dropEvent(QDropEvent *event)
