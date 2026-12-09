@@ -31,6 +31,7 @@
 #include <QTimer>
 
 #include "DkFileInfo.h"
+#include "DkSettings.h"
 
 namespace nmc
 {
@@ -102,12 +103,13 @@ public:
     DkRotatingRect cropRect();
 
     /**
-     * Get a less-than function based on the global sort mode, suitable for std::sort et al
+     * Get a less-than function suitable for std::sort et al
+     * @param mode the sort mode to use
      * @note does not incorporate the ascending/descending mode (always ascending),
      *       to sort descending, reverse the array after sorting.
      */
     static std::function<bool(const QSharedPointer<DkImageContainer> &, const QSharedPointer<DkImageContainer> &)>
-    compareFunc();
+    compareFunc(SortMode mode);
 
 protected:
     QSharedPointer<DkBasicLoader> loadImageIntern(const QString &filePath,
