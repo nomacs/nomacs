@@ -1054,7 +1054,7 @@ void DkCentralWidget::showPreferences(bool show)
 
 DkBatchWidget *DkCentralWidget::createBatch()
 {
-    return new DkBatchWidget(&mThumbLoader, getCurrentDir(), this);
+    return new DkBatchWidget(&mThumbLoader, this);
 }
 
 void DkCentralWidget::openBatch(const QStringList &selectedFiles)
@@ -1073,15 +1073,20 @@ void DkCentralWidget::openBatch(const QStringList &selectedFiles)
         }
     }
 
-    addTab(DkTabInfo::tab_batch);
+    auto currLoader = getCurrentImageLoader();
+
+    auto tabInfo = QSharedPointer<DkTabInfo>::create(DkTabInfo::tab_batch);
+    auto bwLoader = tabInfo->getImageLoader(); // use the tab's loader to sync with actions, etc
+    Q_ASSERT(bwLoader->signalsBlocked()); // setup loader but don't load anything until tab is active
+    bwLoader->setFolderFilter(currLoader->folderFilter());
+    bwLoader->sort(currLoader->sortMode(), currLoader->sortOrder());
+    bwLoader->setCurrentDir(currLoader->getDirPath());
 
     auto *bw = dynamic_cast<DkBatchWidget *>(mWidgets[batch_widget]);
-    if (!bw) {
-        qWarning() << "batch widget is NULL where it should not be!";
-        return;
-    }
-
+    bw->setImageLoader(bwLoader);
     bw->setSelectedFiles(selectedFiles);
+
+    addTab(tabInfo);
 }
 
 void DkCentralWidget::showBatch(bool show)
@@ -1089,8 +1094,9 @@ void DkCentralWidget::showBatch(bool show)
     showViewPort(!show);
     if (show) {
         if (!mWidgets[batch_widget]) {
-            // FIXME: createBatch() wants current dir, but there may be no current dir when restoring tabs
-            mWidgets[batch_widget] = createBatch();
+            auto *bw = createBatch();
+            bw->setImageLoader(getCurrentImageLoader());
+            mWidgets[batch_widget] = bw;
             mViewLayout->insertWidget(batch_widget, mWidgets[batch_widget]);
         }
 
@@ -1294,7 +1300,7 @@ bool DkCentralWidget::promptUnloadTab(int idx)
     // if user requests close on batch while processing - cancel batch
     if (tabInfo->getMode() == DkTabInfo::tab_batch) {
         auto *bw = dynamic_cast<DkBatchWidget *>(mWidgets[batch_widget]);
-        return bw->close(); // FIXME: this cancels batch silently (old behavior)
+        return bw ? bw->close() : true; // FIXME: this cancels batch silently (old behavior)
     }
 
     // close active plugin, which could set the edited flag
