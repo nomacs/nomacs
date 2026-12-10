@@ -649,6 +649,7 @@ void DkImageLoader::setCurrentImage(QSharedPointer<DkImageContainerT> newImg)
 {
     if (signalsBlocked()) {
         mCurrentImage = newImg;
+        mCurrentDir = newImg ? newImg->dirPath() : "";
         return;
     }
 
