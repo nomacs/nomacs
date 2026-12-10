@@ -336,6 +336,26 @@ DkBatchInput::DkBatchInput(DkThumbLoader *thumbLoader, QWidget *parent /* = 0 */
     setMinimumHeight(300);
 }
 
+void DkBatchInput::setImageLoader(QSharedPointer<DkImageLoader> loader)
+{
+    mLoader = loader;
+    mThumbScrollWidget->getThumbWidget()->setImageLoader(mLoader);
+
+    connect(mLoader.data(), &DkImageLoader::updateDirSignal, mThumbScrollWidget, &DkThumbScrollWidget::updateThumbs);
+
+    connect(mThumbScrollWidget,
+            &DkThumbScrollWidget::filterChangedSignal,
+            mLoader.data(),
+            &DkImageLoader::setFolderFilter);
+
+    connect(mLoader.data(),
+            &DkImageLoader::filterChangedSignal,
+            mThumbScrollWidget,
+            &DkThumbScrollWidget::setFolderFilter);
+
+    mThumbScrollWidget->setFolderFilter(loader->folderFilter());
+}
+
 void DkBatchInput::createLayout(DkThumbLoader *thumbLoader)
 {
     mDirectoryEdit = new DkDirectoryEdit(this);
@@ -352,7 +372,6 @@ void DkBatchInput::createLayout(DkThumbLoader *thumbLoader)
     mResultTextEdit->setVisible(false);
 
     mThumbScrollWidget = new DkThumbScrollWidget(thumbLoader, this);
-    mThumbScrollWidget->getThumbWidget()->setImageLoader(mLoader);
 
     // add explorer
     mExplorer = new DkExplorer(tr("File Explorer"));
@@ -382,18 +401,12 @@ void DkBatchInput::createLayout(DkThumbLoader *thumbLoader)
             mInputTextEdit,
             &DkInputTextEdit::appendFiles);
     connect(mThumbScrollWidget, &DkThumbScrollWidget::updateDirSignal, this, &DkBatchInput::setDir);
-    connect(mThumbScrollWidget,
-            &DkThumbScrollWidget::filterChangedSignal,
-            mLoader.data(),
-            &DkImageLoader::setFolderFilter,
-            Qt::UniqueConnection);
 
     connect(mInputTextEdit, &DkInputTextEdit::fileListChangedSignal, this, &DkBatchInput::selectionChanged);
 
     connect(mDirectoryEdit, &DkDirectoryEdit::textChanged, this, &DkBatchInput::parameterChanged);
     connect(mDirectoryEdit, &DkDirectoryEdit::directoryChanged, this, &DkBatchInput::setDir);
     connect(mExplorer, &DkExplorer::openDir, this, &DkBatchInput::setDir);
-    connect(mLoader.data(), &DkImageLoader::updateDirSignal, mThumbScrollWidget, &DkThumbScrollWidget::updateThumbs);
 }
 
 void DkBatchInput::applyDefault()
@@ -2492,10 +2505,9 @@ void DkBatchInfoWidget::setInfo(const QString &message, const InfoMode &mode)
 }
 
 // Batch Widget --------------------------------------------------------------------
-DkBatchWidget::DkBatchWidget(DkThumbLoader *thumbLoader, const QString &currentDirectory, QWidget *parent /* = 0 */)
+DkBatchWidget::DkBatchWidget(DkThumbLoader *thumbLoader, QWidget *parent /* = 0 */)
     : DkWidget(parent)
 {
-    mCurrentDirectory = currentDirectory;
     mBatchProcessing = new DkBatchProcessing(DkBatchConfig(), this);
 
     connect(mBatchProcessing, &DkBatchProcessing::progressValueChanged, this, &DkBatchWidget::updateProgress);
@@ -2508,9 +2520,6 @@ DkBatchWidget::DkBatchWidget(DkThumbLoader *thumbLoader, const QString &currentD
     connect(profileWidget(), &DkProfileWidget::saveProfileSignal, this, &DkBatchWidget::saveProfile);
     connect(profileWidget(), &DkProfileWidget::loadProfileSignal, this, &DkBatchWidget::loadProfile);
     connect(profileWidget(), &DkProfileWidget::applyDefaultSignal, this, &DkBatchWidget::applyDefault);
-
-    inputWidget()->setDir(currentDirectory);
-    outputWidget()->setInputDir(currentDirectory);
 
     // change tabs with page up page down
     auto *nextAction = new QAction(tr("next"), this);
@@ -2645,6 +2654,13 @@ void DkBatchWidget::createLayout(DkThumbLoader *thumbLoader)
     connect(mButtonWidget, &DkBatchButtonsWidget::playSignal, this, &DkBatchWidget::toggleBatch);
     connect(mButtonWidget, &DkBatchButtonsWidget::showLogSignal, this, &DkBatchWidget::showLog);
     connect(this, &DkBatchWidget::infoSignal, mInfoWidget, &DkBatchInfoWidget::setInfo);
+}
+
+void DkBatchWidget::setImageLoader(QSharedPointer<DkImageLoader> loader)
+{
+    inputWidget()->setImageLoader(loader);
+    inputWidget()->setDir(loader->getDirPath());
+    outputWidget()->setInputDir(loader->getDirPath());
 }
 
 DkBatchInput *DkBatchWidget::inputWidget() const
