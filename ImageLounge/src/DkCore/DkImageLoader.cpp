@@ -1845,6 +1845,16 @@ void DkImageLoader::setCurrentDir(const DkFileInfo &info)
 {
     Q_ASSERT(info.isDir());
 
+    QString path = info.path();
+    if (path == mCurrentDir) {
+        return;
+    }
+
+    if (signalsBlocked()) {
+        mCurrentDir = path;
+        return;
+    }
+
     if (loadDir(info.path())) {
         setCurrentImage(mImages.at(0));
     }
