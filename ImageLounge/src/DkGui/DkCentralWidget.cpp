@@ -120,18 +120,20 @@ void DkTabInfo::loadSettings(const QSettings &settings)
     DkFileInfo info(file);
     if (info.exists()) {
         mImageLoader->setFolderFilter(filter);
-        mImageLoader->setCurrentImage(QSharedPointer<DkImageContainerT>(new DkImageContainerT(info)));
+        if (info.isFile()) {
+            mImageLoader->setCurrentImage(QSharedPointer<DkImageContainerT>(new DkImageContainerT(info)));
+        } else {
+            mImageLoader->setCurrentDir(info);
+        }
     }
 }
 
 void DkTabInfo::saveSettings(QSettings &settings) const
 {
-    auto imgC = mImageLoader->getCurrentImage();
-    if (imgC) {
-        settings.setValue("tabFileInfo", imgC->filePath());
-        settings.setValue("tabDirFilter", mImageLoader->folderFilter());
-    }
     settings.setValue("tabMode", mTabMode);
+    auto imgC = mImageLoader->getCurrentImage();
+    settings.setValue("tabFileInfo", imgC ? imgC->filePath() : mImageLoader->getDirPath());
+    settings.setValue("tabDirFilter", mImageLoader->folderFilter());
 }
 
 QString DkTabInfo::getFilePath() const
