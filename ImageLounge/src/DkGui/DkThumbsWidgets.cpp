@@ -2395,6 +2395,21 @@ void DkThumbScrollWidget::createToolbar()
     mFilterEdit->setPlaceholderText(tr("Filter Files (Ctrl + F)"));
     mFilterEdit->setMaximumWidth(250);
 
+    mFilterTimer = new QTimer(this);
+    mFilterTimer->setInterval(250);
+    mFilterTimer->setSingleShot(true);
+    connect(mFilterEdit, &QLineEdit::textChanged, this, [this] {
+        mFilterTimer->start();
+    });
+    connect(mFilterEdit, &QLineEdit::returnPressed, this, [this] {
+        mFilterTimer->stop();
+        emit filterChangedSignal(mFilterEdit->text());
+    });
+
+    connect(mFilterTimer, &QTimer::timeout, this, [this] {
+        emit filterChangedSignal(mFilterEdit->text());
+    });
+
     // right align search filters
     auto *spacer = new QWidget(this);
     spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
@@ -2593,7 +2608,6 @@ void DkThumbScrollWidget::connectToActions(bool activate)
                 &DkThumbScrollWidget::batchProcessFiles);
         connect(am.action(DkActionManager::preview_print), &QAction::triggered, this, &DkThumbScrollWidget::batchPrint);
 
-        connect(mFilterEdit, &QLineEdit::textChanged, this, &DkThumbScrollWidget::filterChangedSignal);
         connect(mView, &DkThumbsView::updateDirSignal, this, &DkThumbScrollWidget::updateDirSignal);
         connect(mThumbsScene, &DkThumbScene::selectionChanged, this, &DkThumbScrollWidget::enableSelectionActions);
     } else {
@@ -2646,7 +2660,6 @@ void DkThumbScrollWidget::connectToActions(bool activate)
                    this,
                    &DkThumbScrollWidget::batchPrint);
 
-        disconnect(mFilterEdit, &QLineEdit::textChanged, this, &DkThumbScrollWidget::filterChangedSignal);
         disconnect(mView, &DkThumbsView::updateDirSignal, this, &DkThumbScrollWidget::updateDirSignal);
         disconnect(mThumbsScene, &DkThumbScene::selectionChanged, this, &DkThumbScrollWidget::enableSelectionActions);
     }
@@ -2655,6 +2668,7 @@ void DkThumbScrollWidget::connectToActions(bool activate)
 void DkThumbScrollWidget::setFilterFocus() const
 {
     mFilterEdit->setFocus(Qt::MouseFocusReason);
+    mFilterEdit->selectAll();
 }
 
 void DkThumbScrollWidget::resizeEvent(QResizeEvent *event)

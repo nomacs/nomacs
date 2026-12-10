@@ -395,6 +395,7 @@ protected:
     QMenu *mContextMenu = nullptr;
     QToolBar *mToolbar = nullptr;
     QLineEdit *mFilterEdit = nullptr;
+    QTimer *mFilterTimer = nullptr;
     QAction *mAction = nullptr;
     qreal mPrevDevicePixelRatio = 1.0;
     bool mActive{};
