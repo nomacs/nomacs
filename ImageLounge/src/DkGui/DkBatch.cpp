@@ -2980,6 +2980,7 @@ void DkBatchWidget::setSelectedFiles(const QStringList &selFiles)
     if (!selFiles.empty()) {
         inputWidget()->getInputEdit()->appendFiles(selFiles);
         inputWidget()->changeTab(DkBatchInput::tab_text_input);
+        inputWidget()->ensureVisible(selFiles.first());
     }
 }
 
