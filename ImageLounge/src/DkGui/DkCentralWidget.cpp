@@ -1393,11 +1393,15 @@ QString DkCentralWidget::getCurrentDir() const
 {
     QString cDir;
 
-    auto imgC = getCurrentImage();
-    if (imgC) {
-        DkFileInfo dirInfo(imgC->fileInfo().dirPath());
-        if (dirInfo.exists())
+    {
+        auto loader = getCurrentImageLoader();
+        Q_ASSERT(loader);
+
+        auto imgC = loader->getCurrentImage();
+        DkFileInfo dirInfo{imgC ? imgC->fileInfo().dirPath() : loader->getDirPath()};
+        if (dirInfo.exists()) {
             cDir = dirInfo.path();
+        }
     }
 
     if (cDir.isEmpty()) {
