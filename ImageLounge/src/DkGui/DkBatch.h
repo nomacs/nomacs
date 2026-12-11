@@ -200,6 +200,7 @@ public:
     explicit DkBatchInput(DkThumbLoader *thumbLoader, QWidget *parent = nullptr, Qt::WindowFlags f = Qt::WindowFlags());
 
     void setImageLoader(QSharedPointer<DkImageLoader> loader);
+    void ensureVisible(const QString &path);
     QString getDir() const;
     QStringList getSelectedFiles() const;
     QStringList getSelectedFilesBatch();
@@ -626,6 +627,7 @@ public:
     };
 
     void setImageLoader(QSharedPointer<DkImageLoader> loader);
+    void ensureVisible(const QString &path);
     bool cancel();
 
 public slots:

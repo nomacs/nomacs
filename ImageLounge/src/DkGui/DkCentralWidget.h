@@ -120,6 +120,8 @@ public:
 
     DkViewPort *getViewPort() const;
     DkThumbScrollWidget *getThumbScrollWidget() const;
+    DkBatchWidget *getBatchWidget() const;
+
     QString getCurrentDir() const;
     // return true if this instance should accept "open in new instance" requests w/o making another instance
     bool acceptsOpenInNewInstance() const;
@@ -175,6 +177,9 @@ public slots:
 
     void loadUrl(const QUrl &urls, bool newTab);
     void loadUrls(const QList<QUrl> &urls, const int maxUrlsToLoad = 20);
+
+    // load file from find/filter dialog
+    void loadSearchResult(const QString &path);
 
     void openBatch(const QStringList &selectedFiles = QStringList());
     void showBatch(bool show = true);

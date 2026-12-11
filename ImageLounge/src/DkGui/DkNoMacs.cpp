@@ -1320,10 +1320,9 @@ void DkNoMacs::openFileEvent(const QString &filePath)
 
 void DkNoMacs::find()
 {
-    auto loader = getTabWidget()->getCurrentImageLoader();
-    if (!loader) {
-        return;
-    }
+    auto centralWidget = getTabWidget();
+    auto loader = centralWidget->getCurrentImageLoader();
+    Q_ASSERT(loader);
 
     // search dialog is used for both find and filter
     // - if by find action, filter is cleared first, dialog is always shown
@@ -1349,10 +1348,7 @@ void DkNoMacs::find()
     searchDialog->setFiles(files);
 
     connect(searchDialog, &DkSearchDialog::filterSignal, loader.data(), &DkImageLoader::setFolderFilter);
-    connect(searchDialog, &DkSearchDialog::loadFileSignal, this, [this](const QString &path) {
-        getTabWidget()->load(path);
-    });
-
+    connect(searchDialog, &DkSearchDialog::loadFileSignal, centralWidget, &DkCentralWidget::loadSearchResult);
     (void)searchDialog->exec();
 }
 
