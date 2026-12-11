@@ -1087,7 +1087,7 @@ void DkCentralWidget::openBatch(const QStringList &selectedFiles)
     bwLoader->sort(currLoader->sortMode(), currLoader->sortOrder());
     bwLoader->setCurrentDir(currLoader->getDirPath());
 
-    auto *bw = dynamic_cast<DkBatchWidget *>(mWidgets[batch_widget]);
+    auto *bw = getBatchWidget();
     bw->setImageLoader(bwLoader);
     bw->setSelectedFiles(selectedFiles);
 
@@ -1099,10 +1099,9 @@ void DkCentralWidget::showBatch(bool show)
     showViewPort(!show);
     if (show) {
         if (!mWidgets[batch_widget]) {
-            auto *bw = createBatch();
-            bw->setImageLoader(getCurrentImageLoader());
-            mWidgets[batch_widget] = bw;
+            mWidgets[batch_widget] = createBatch();
             mViewLayout->insertWidget(batch_widget, mWidgets[batch_widget]);
+            getBatchWidget()->setImageLoader(getCurrentImageLoader());
         }
 
         switchWidget(mWidgets[batch_widget]);
@@ -1304,7 +1303,7 @@ bool DkCentralWidget::promptUnloadTab(int idx)
 
     // if user requests close on batch while processing - cancel batch
     if (tabInfo->getMode() == DkTabInfo::tab_batch) {
-        auto *bw = dynamic_cast<DkBatchWidget *>(mWidgets[batch_widget]);
+        auto *bw = getBatchWidget();
         return bw ? bw->close() : true; // FIXME: this cancels batch silently (old behavior)
     }
 
