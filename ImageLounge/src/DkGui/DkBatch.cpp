@@ -356,6 +356,11 @@ void DkBatchInput::setImageLoader(QSharedPointer<DkImageLoader> loader)
     mThumbScrollWidget->setFolderFilter(loader->folderFilter());
 }
 
+void DkBatchInput::ensureVisible(const QString &path)
+{
+    mThumbScrollWidget->getThumbWidget()->ensureVisible(path);
+}
+
 void DkBatchInput::createLayout(DkThumbLoader *thumbLoader)
 {
     mDirectoryEdit = new DkDirectoryEdit(this);
@@ -2661,6 +2666,11 @@ void DkBatchWidget::setImageLoader(QSharedPointer<DkImageLoader> loader)
     inputWidget()->setImageLoader(loader);
     inputWidget()->setDir(loader->getDirPath());
     outputWidget()->setInputDir(loader->getDirPath());
+}
+
+void DkBatchWidget::ensureVisible(const QString &path)
+{
+    inputWidget()->ensureVisible(path);
 }
 
 DkBatchInput *DkBatchWidget::inputWidget() const

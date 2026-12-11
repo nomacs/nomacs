@@ -435,6 +435,11 @@ DkThumbScrollWidget *DkCentralWidget::getThumbScrollWidget() const
     return dynamic_cast<DkThumbScrollWidget *>(mWidgets[thumbs_widget]);
 }
 
+DkBatchWidget *DkCentralWidget::getBatchWidget() const
+{
+    return dynamic_cast<DkBatchWidget *>(mWidgets[batch_widget]);
+}
+
 void DkCentralWidget::currentTabChanged(int idx)
 {
     Q_ASSERT(idx < mTabInfos.size());
@@ -1583,6 +1588,24 @@ void DkCentralWidget::loadUrl(const QUrl &url, bool newTab)
         loadToTab(fileInfo.path());
     else
         load(fileInfo.path());
+}
+
+void DkCentralWidget::loadSearchResult(const QString &path)
+{
+    QSharedPointer<DkTabInfo> tab = mTabInfos[mTabbar->currentIndex()];
+
+    auto mode = tab->getMode();
+    if (mode == DkTabInfo::tab_single_image) {
+        load(path);
+    } else if (mode == DkTabInfo::tab_thumb_preview) {
+        if (auto *tw = getThumbScrollWidget()) {
+            tw->getThumbWidget()->ensureVisible(path);
+        }
+    } else if (mode == DkTabInfo::tab_batch) {
+        if (auto *bw = getBatchWidget()) {
+            bw->ensureVisible(path);
+        }
+    }
 }
 
 void DkCentralWidget::pasteImage()
