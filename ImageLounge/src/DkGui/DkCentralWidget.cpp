@@ -1074,6 +1074,7 @@ void DkCentralWidget::openBatch(const QStringList &selectedFiles)
     for (QSharedPointer<DkTabInfo> tabInfo : mTabInfos) {
         if (tabInfo->getMode() == DkTabInfo::tab_batch) {
             mTabbar->setCurrentIndex(tabInfo->getTabIdx());
+            getBatchWidget()->setSelectedFiles(selectedFiles);
             return;
         }
     }
