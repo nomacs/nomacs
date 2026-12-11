@@ -110,6 +110,8 @@ void DkTabInfo::loadSettings(const QSettings &settings)
     QString file = settings.value("tabFileInfo", "").toString();
     QString filter = settings.value("tabDirFilter", "").toString();
     int tabSetting = settings.value("tabMode", tab_single_image).toInt();
+    SortMode sortMode = settingToEnum(settings, "tabSortMode", SortMode::filename);
+    Qt::SortOrder sortOrder = settingToEnum(settings, "tabSortDir", Qt::AscendingOrder);
 
     if (tabSetting < TabMode::tab_end) {
         mTabMode = static_cast<enum TabMode>(tabSetting);
@@ -119,7 +121,9 @@ void DkTabInfo::loadSettings(const QSettings &settings)
 
     DkFileInfo info(file);
     if (info.exists()) {
+        Q_ASSERT(mImageLoader->signalsBlocked());
         mImageLoader->setFolderFilter(filter);
+        mImageLoader->sort(sortMode, sortOrder);
         if (info.isFile()) {
             mImageLoader->setCurrentImage(QSharedPointer<DkImageContainerT>(new DkImageContainerT(info)));
         } else {
@@ -134,6 +138,8 @@ void DkTabInfo::saveSettings(QSettings &settings) const
     auto imgC = mImageLoader->getCurrentImage();
     settings.setValue("tabFileInfo", imgC ? imgC->filePath() : mImageLoader->getDirPath());
     settings.setValue("tabDirFilter", mImageLoader->folderFilter());
+    enumToSetting(mImageLoader->sortMode(), settings, "tabSortMode");
+    enumToSetting(mImageLoader->sortOrder(), settings, "tabSortDir");
 }
 
 QString DkTabInfo::getFilePath() const
