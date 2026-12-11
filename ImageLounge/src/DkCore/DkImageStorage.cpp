@@ -33,7 +33,6 @@
 #include "DkNativeImage.h"
 #include "DkSettings.h"
 #include "DkThumbs.h"
-#include "DkTimer.h"
 
 #include <QColorSpace>
 #include <QFloat16>
@@ -52,6 +51,7 @@
 #include "opencv2/imgproc/imgproc.hpp"
 #endif
 
+#include <algorithm>
 #include <cmath>
 
 #if defined(Q_OS_WIN) && !defined(SOCK_STREAM)
@@ -295,29 +295,68 @@ bool DkImage::alphaChannelUsed(const QImage &img)
 
 QImage DkImage::thresholdImage(const QImage &img, double thr, bool color)
 {
-    if (img.isNull())
+    if (img.isNull() || img.format() == QImage::Format_Alpha8) {
         return img;
-
-    DkTimer dt;
-
-    QImage tImg = color ? img.copy() : grayscaleImage(img);
-
-    // number of bytes per line used
-    int bpl = (tImg.width() * tImg.depth() + 7) / 8;
-    int pad = tImg.bytesPerLine() - bpl;
-
-    uchar *mPtr = tImg.bits();
-
-    for (int rIdx = 0; rIdx < tImg.height(); rIdx++) {
-        for (int cIdx = 0; cIdx < bpl; cIdx++, mPtr++) {
-            *mPtr = *mPtr > thr ? 255 : 0;
-        }
-        mPtr += pad;
     }
 
-    qDebug() << "thresholding takes: " << dt;
+    Q_ASSERT(!std::isnan(thr));
+    Q_ASSERT(img.pixelFormat().premultiplied() == QPixelFormat::NotPremultiplied);
+    const auto cutoff = static_cast<uchar>(std::fmax(0.0, std::fmin(thr, 255.0)));
+    QImage::Format outputFormat = QImage::Format_Grayscale8;
+    if (color) {
+        switch (img.format()) {
+        case QImage::Format_Grayscale8:
+        case QImage::Format_RGB888:
+        case QImage::Format_BGR888:
+        case QImage::Format_RGB32:
+        case QImage::Format_ARGB32:
+        case QImage::Format_RGBX8888:
+        case QImage::Format_RGBA8888:
+            outputFormat = img.format();
+            break;
+        default:
+            outputFormat = img.hasAlphaChannel() ? QImage::Format_ARGB32 : QImage::Format_RGB32;
+            break;
+        }
+    }
 
-    return tImg;
+    QImage result = img;
+    result.convertTo(outputFormat);
+    uchar *rowData = result.bits();
+    const int width = result.width();
+    const int height = result.height();
+    const qsizetype stride = result.bytesPerLine();
+    if (outputFormat == QImage::Format_ARGB32 || outputFormat == QImage::Format_RGB32) {
+        for (int row = 0; row < height; ++row, rowData += stride) {
+            auto *pixels = reinterpret_cast<QRgb *>(rowData);
+            for (int col = 0; col < width; ++col) {
+                const QRgb pixel = pixels[col];
+                pixels[col] = qRgba(qRed(pixel) > cutoff ? 255 : 0,
+                                    qGreen(pixel) > cutoff ? 255 : 0,
+                                    qBlue(pixel) > cutoff ? 255 : 0,
+                                    qAlpha(pixel));
+            }
+        }
+    } else if (outputFormat == QImage::Format_RGBX8888 || outputFormat == QImage::Format_RGBA8888) {
+        for (int row = 0; row < height; ++row, rowData += stride) {
+            auto *pixel = rowData;
+            for (int col = 0; col < width; ++col, pixel += 4) {
+                pixel[0] = pixel[0] > cutoff ? 255 : 0;
+                pixel[1] = pixel[1] > cutoff ? 255 : 0;
+                pixel[2] = pixel[2] > cutoff ? 255 : 0;
+            }
+        }
+    } else {
+        const qsizetype sampleCount = static_cast<qsizetype>(width) * (result.depth() / 8);
+        for (int row = 0; row < height; ++row, rowData += stride) {
+            for (qsizetype i = 0; i < sampleCount; ++i) {
+                rowData[i] = rowData[i] > cutoff ? 255 : 0;
+            }
+        }
+    }
+
+    result.setColorSpace(QColorSpace::SRgb);
+    return result;
 }
 
 QImage DkImage::flipImage(const QImage &image, Qt::Orientations flags)
@@ -2398,6 +2437,10 @@ void DkImage::unpremultiply(QImage &img)
         newFormat = QImage::Format_RGBA32FPx4;
         break;
     default:
+        // Rotation can produce packed premultiplied formats with no straight counterpart.
+        if (img.pixelFormat().premultiplied() == QPixelFormat::Premultiplied) {
+            img.convertTo(QImage::Format_ARGB32);
+        }
         return;
     }
 
