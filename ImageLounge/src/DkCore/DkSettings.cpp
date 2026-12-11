@@ -82,17 +82,23 @@ static QVariant enumToVariant(Enum value)
 }
 
 template<typename Enum>
-static Enum settingToEnum(const QSettings &settings, const char *key, Enum defaultValue)
+Enum settingToEnum(const QSettings &settings, const char *key, Enum defaultValue)
 {
     QVariant variant = settings.value(key, enumToVariant(defaultValue));
     return variantToEnum<Enum>(variant, defaultValue);
 }
 
 template<typename Enum>
-static void enumToSetting(Enum value, QSettings &settings, const char *key)
+void enumToSetting(Enum value, QSettings &settings, const char *key)
 {
     settings.setValue(key, enumToVariant(value));
 }
+
+template void enumToSetting(SortMode value, QSettings &settings, const char *key);
+template SortMode settingToEnum<SortMode>(const QSettings &, const char *, SortMode);
+
+template void enumToSetting(Qt::SortOrder value, QSettings &settings, const char *key);
+template Qt::SortOrder settingToEnum<Qt::SortOrder>(const QSettings &, const char *, Qt::SortOrder);
 
 DkSettings::DkSettings()
 {

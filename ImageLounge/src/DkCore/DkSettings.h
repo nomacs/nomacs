@@ -50,6 +50,14 @@ enum class SortMode {
 };
 Q_ENUM_NS(SortMode)
 
+// Load an enum registered with metatype system; invalid/missing value->defaultValue
+template<typename Enum>
+DllCoreExport Enum settingToEnum(const QSettings &settings, const char *key, Enum defaultValue);
+
+// Store an enum registered with metatype system; the storage type is <int> for backwards-compatibility
+template<typename Enum>
+DllCoreExport void enumToSetting(Enum value, QSettings &settings, const char *key);
+
 /**
  * @brief Wrap QSettings to override format and location of settings file
  * @note The settings format must be Ini or else backup/restore and other functions are broken,
