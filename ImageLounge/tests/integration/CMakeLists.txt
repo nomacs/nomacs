@@ -22,3 +22,10 @@ add_nomacs_test(
     DkBatchPaste_test.cpp
 )
 target_link_libraries(test_batch_paste PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
+
+add_nomacs_test(
+    test_explorer
+    integration
+    DkExplorer_test.cpp
+)
+target_link_libraries(test_explorer PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)

@@ -450,6 +450,10 @@ void DkExplorer::setCurrentPath(const QString &path)
 
 void DkExplorer::fileClicked(const QModelIndex &index) const
 {
+    if (!isVisible()) {
+        return;
+    }
+
     DkFileInfo fileInfo(mFileModel->fileInfo(mSortModel->mapToSource(index)));
 
     QString filePath = fileInfo.path();
