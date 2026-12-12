@@ -2521,6 +2521,11 @@ QRegion DkThumbScrollWidget::getFramelessMask() const
 
 void DkThumbScrollWidget::setFolderFilter(const QString &filter)
 {
+    mFilterTimer->stop(); // prevent race when switching tabs
+
+    if (filter == mFilterEdit->text()) { // setText() moves cursor while editing
+        return;
+    }
     // prevent filterChangeSignal, since can originate from loader
     QSignalBlocker blocker(mFilterEdit);
     mFilterEdit->setText(filter);
