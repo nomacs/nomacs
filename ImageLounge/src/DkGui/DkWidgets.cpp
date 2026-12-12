@@ -55,6 +55,7 @@
 #include <QFutureWatcher>
 #include <QGuiApplication>
 #include <QHeaderView>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -66,6 +67,7 @@
 #include <QProgressDialog>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScopedValueRollback>
 #include <QScreen>
 #include <QSortFilterProxyModel>
 #include <QTimer>
@@ -362,6 +364,30 @@ void DkBrowseExplorer::writeSettings()
     settings.endGroup();
 }
 
+namespace
+{
+class DkExplorerTreeView : public QTreeView
+{
+public:
+    using QTreeView::QTreeView;
+
+    bool isUserInput() const
+    {
+        return mUserInput;
+    }
+
+protected:
+    void keyPressEvent(QKeyEvent *event) override
+    {
+        const QScopedValueRollback<bool> guard(mUserInput, true);
+        QTreeView::keyPressEvent(event);
+    }
+
+private:
+    bool mUserInput = false;
+};
+} // namespace
+
 // DkExplorer --------------------------------------------------------------------
 DkExplorer::DkExplorer(const QString &title, QWidget *parent /* = 0 */, Qt::WindowFlags flags /* = 0 */)
     : DkDockWidget(title, parent, flags)
@@ -380,12 +406,15 @@ DkExplorer::DkExplorer(const QString &title, QWidget *parent /* = 0 */, Qt::Wind
 
     addAction(selAction);
 
-    if (mLoadSelected)
-        connect(mFileTree->selectionModel(),
-                &QItemSelectionModel::currentChanged,
-                this,
-                &DkExplorer::fileClicked,
-                Qt::UniqueConnection);
+    // Only react to explicit keyboard navigation; clicks are handled by QTreeView::clicked,
+    // and implicit model changes (file deletion/rename or programmatic selection) must not open items.
+    connect(mFileTree->selectionModel(),
+            &QItemSelectionModel::currentChanged,
+            this,
+            [this](const QModelIndex &current, const QModelIndex &) {
+                if (mLoadSelected && static_cast<const DkExplorerTreeView *>(mFileTree)->isUserInput())
+                    fileClicked(current);
+            });
 }
 
 DkExplorer::~DkExplorer()
@@ -402,7 +431,7 @@ void DkExplorer::createLayout()
     mSortModel->setSourceModel(mFileModel);
     mSortModel->setSortLocaleAware(true);
 
-    mFileTree = new QTreeView(this);
+    mFileTree = new DkExplorerTreeView(this);
     mFileTree->setSortingEnabled(true);
     mFileTree->setModel(mSortModel);
     mFileTree->setDragEnabled(true);
@@ -441,19 +470,11 @@ void DkExplorer::setCurrentPath(const QString &path)
     if (info.isDir() && !info.isZipFile())
         mFileTree->expand(mSortModel->mapFromSource(mFileModel->index(info.path())));
 
-    // if we are setting the index do not behave as if user clicked an item
-    bool loadSelected = mLoadSelected;
-    enableLoadSelected(false);
     mFileTree->setCurrentIndex(mSortModel->mapFromSource(mFileModel->index(newPath)));
-    enableLoadSelected(loadSelected);
 }
 
 void DkExplorer::fileClicked(const QModelIndex &index) const
 {
-    if (!isVisible()) {
-        return;
-    }
-
     DkFileInfo fileInfo(mFileModel->fileInfo(mSortModel->mapToSource(index)));
 
     QString filePath = fileInfo.path();
@@ -525,15 +546,6 @@ void DkExplorer::showColumn(bool show)
 void DkExplorer::enableLoadSelected(bool enable)
 {
     mLoadSelected = enable;
-
-    if (mLoadSelected)
-        connect(mFileTree->selectionModel(),
-                &QItemSelectionModel::currentChanged,
-                this,
-                &DkExplorer::fileClicked,
-                Qt::UniqueConnection);
-    else
-        disconnect(mFileTree->selectionModel(), &QItemSelectionModel::currentChanged, this, &DkExplorer::fileClicked);
 }
 
 void DkExplorer::openSelected()
