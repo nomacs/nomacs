@@ -1070,39 +1070,54 @@ DkBatchWidget *DkCentralWidget::createBatch()
 
 void DkCentralWidget::openBatch(const QStringList &selectedFiles)
 {
-    // batch wants current tab's directory, must be created before changing tabs
+    // careful, there are many preconditions
+    // - batch tab never opened or restored
+    // - batch tab open, but batch widget is background/uninitialized
+    // - batch tab open, batch widget is initialized
+    // - batch tab not open, batch widget previously initialized
+
     if (!mWidgets[batch_widget]) {
         mWidgets[batch_widget] = createBatch();
         mViewLayout->insertWidget(batch_widget, mWidgets[batch_widget]);
     }
 
-    // switch to tab if already opened
-    for (QSharedPointer<DkTabInfo> tabInfo : mTabInfos) {
+    // need some state from prior tab
+    auto currLoader = getCurrentImageLoader();
+    QSharedPointer<DkTabInfo> bwTab{};
+    QString dirPath = getCurrentDir(); // currLoader->getDirPath(), unless does not exist
+
+    // find existing tab or make a new one
+    for (auto &tabInfo : std::as_const(mTabInfos)) {
         if (tabInfo->getMode() == DkTabInfo::tab_batch) {
             mTabbar->setCurrentIndex(tabInfo->getTabIdx());
-            getBatchWidget()->setSelectedFiles(selectedFiles);
-            return;
+            bwTab = tabInfo;
+            break;
         }
     }
 
-    auto currLoader = getCurrentImageLoader();
-
-    auto tabInfo = QSharedPointer<DkTabInfo>::create(DkTabInfo::tab_batch);
-    auto bwLoader = tabInfo->getImageLoader(); // use the tab's loader to sync with actions, etc
-    Q_ASSERT(bwLoader->signalsBlocked()); // setup loader but don't load anything until tab is active
-
-    QString dirPath = getCurrentDir(); // fallback to recents, pictures folder
-    if (dirPath == currLoader->getDirPath()) {
-        bwLoader->setFolderFilter(currLoader->folderFilter());
-        bwLoader->sort(currLoader->sortMode(), currLoader->sortOrder());
+    if (!bwTab) {
+        bwTab = QSharedPointer<DkTabInfo>::create(DkTabInfo::tab_batch);
+        addTab(bwTab);
     }
-    bwLoader->setCurrentDir(dirPath);
+
+    auto bwLoader = bwTab->getImageLoader();
+
+    // navigate to the previous tab's dir with its filter etc
+    if (currLoader != bwLoader) {
+        bwLoader->activate(false); // setup loader but don't load anything until tab is active
+
+        if (dirPath == currLoader->getDirPath()) {
+            bwLoader->setFolderFilter(currLoader->folderFilter());
+            bwLoader->sort(currLoader->sortMode(), currLoader->sortOrder());
+        }
+        bwLoader->activate(true);
+        bwLoader->setCurrentDir(dirPath);
+    }
 
     auto *bw = getBatchWidget();
     bw->setImageLoader(bwLoader);
     bw->setSelectedFiles(selectedFiles);
 
-    addTab(tabInfo);
 }
 
 void DkCentralWidget::showBatch(bool show)
