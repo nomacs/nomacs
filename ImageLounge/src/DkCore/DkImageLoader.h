@@ -183,9 +183,7 @@ public slots:
     }
     void setFolderFilter(const QString &filter);
 
-    // load or update dir; emit updateDirSignal if there is a change
-    bool loadDir(const QString &newDirPath, bool scanRecursive = true);
-    void loadDirRecursive(const QString &newDirPath);
+    void loadDirRecursive(const QString &newDirPath); // FIXME: does not set current image
     void errorDialog(const QString &msg) const;
     void loadFileAt(int idx);
 
@@ -211,7 +209,7 @@ public slots:
     void showOnMap();
 
 protected:
-    // functions
+    bool loadDir(const QString &newDirPath, bool scanRecursive = true);
     void connectActions(bool activate);
     void updateCacher(QSharedPointer<DkImageContainerT> imgC);
     int getSubFolderIdx(int fromIdx, bool forward) const;

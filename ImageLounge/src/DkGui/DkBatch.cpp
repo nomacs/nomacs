@@ -497,7 +497,7 @@ void DkBatchInput::setDir(const QString &dirPath)
 
     emit newHeaderText(mCDirPath);
     emit updateInputDir(mCDirPath);
-    mLoader->loadDir(mCDirPath, false);
+    mLoader->setCurrentDir(mCDirPath);
     mThumbScrollWidget->updateThumbs(mLoader->getImages());
 }
 
