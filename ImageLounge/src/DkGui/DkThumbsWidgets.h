@@ -366,6 +366,7 @@ public:
 
     QRegion getFramelessMask() const;
 
+    void setFolderFilter(const QString &filter);
 public slots:
     void setVisible(bool visible) override;
     void updateThumbs(QVector<QSharedPointer<DkImageContainerT>> thumbs);
@@ -394,6 +395,7 @@ protected:
     QMenu *mContextMenu = nullptr;
     QToolBar *mToolbar = nullptr;
     QLineEdit *mFilterEdit = nullptr;
+    QTimer *mFilterTimer = nullptr;
     QAction *mAction = nullptr;
     qreal mPrevDevicePixelRatio = 1.0;
     bool mActive{};

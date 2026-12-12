@@ -177,7 +177,6 @@ public:
     static QString colorToCssHex(const QColor &color, bool alpha);
     static QString colorToString(const QColor &col);
     static QString readableByte(float bytes);
-    static QStringList filterStringList(const QString &query, const QStringList &list);
     static bool moveToTrash(const QStringList &files);
     static QList<QUrl> findUrlsInTextNewline(QString text);
     static QList<QUrl> findUrlsInMimeData(const QMimeData *mimeData);

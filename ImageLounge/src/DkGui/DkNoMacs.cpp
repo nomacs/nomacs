@@ -273,14 +273,6 @@ void DkNoMacs::createActions()
     connect(am.action(DkActionManager::file_recursive), &QAction::triggered, this, &DkNoMacs::setRecursiveScan);
     connect(am.action(DkActionManager::file_exit), &QAction::triggered, this, &DkNoMacs::close);
 
-    connect(am.action(DkActionManager::sort_filename), &QAction::triggered, this, &DkNoMacs::changeSorting);
-    connect(am.action(DkActionManager::sort_file_size), &QAction::triggered, this, &DkNoMacs::changeSorting);
-    connect(am.action(DkActionManager::sort_date_created), &QAction::triggered, this, &DkNoMacs::changeSorting);
-    connect(am.action(DkActionManager::sort_date_modified), &QAction::triggered, this, &DkNoMacs::changeSorting);
-    connect(am.action(DkActionManager::sort_random), &QAction::triggered, this, &DkNoMacs::changeSorting);
-    connect(am.action(DkActionManager::sort_ascending), &QAction::triggered, this, &DkNoMacs::changeSorting);
-    connect(am.action(DkActionManager::sort_descending), &QAction::triggered, this, &DkNoMacs::changeSorting);
-
     connect(am.action(DkActionManager::panel_menubar), &QAction::toggled, this, [this](bool checked) {
         auto appMode = DkSettingsManager::param().app().currentAppMode;
         // frameless and fullscreen hide by default, so toggling menubar visiblity should not be permanent.
@@ -1326,74 +1318,38 @@ void DkNoMacs::openFileEvent(const QString &filePath)
     centralWidget->loadUnique(filePath, newTab);
 }
 
-void DkNoMacs::find(bool filterAction)
+void DkNoMacs::find()
 {
-    if (!getTabWidget()->getCurrentImageLoader())
-        return;
+    auto centralWidget = getTabWidget();
+    auto loader = centralWidget->getCurrentImageLoader();
+    Q_ASSERT(loader);
 
-    if (filterAction) {
-        int db = (QObject::sender() == DkActionManager::instance().action(DkActionManager::tools_filter))
-            ? DkSearchDialog::filter_button
-            : DkSearchDialog::find_button;
-        qDebug() << "default button: " << db;
-        auto *searchDialog = new DkSearchDialog(this);
-        searchDialog->setDefaultButton(db);
-
-        searchDialog->setFiles(getTabWidget()->getCurrentImageLoader()->getFileNames());
-        searchDialog->setPath(getTabWidget()->getCurrentImageLoader()->getDirPath());
-
-        connect(searchDialog,
-                &DkSearchDialog::filterSignal,
-                getTabWidget()->getCurrentImageLoader().data(),
-                &DkImageLoader::setFolderFilter);
-        connect(searchDialog, &DkSearchDialog::loadFileSignal, this, [this](const QString &path) {
-            getTabWidget()->load(path);
-        });
-        int answer = searchDialog->exec();
-
-        DkActionManager::instance()
-            .action(DkActionManager::tools_filter)
-            ->setChecked(answer == DkSearchDialog::filter_button);
-    } else {
-        // remove the filter
-        getTabWidget()->getCurrentImageLoader()->setFolderFilter(QString());
-    }
-}
-
-void DkNoMacs::changeSorting(bool change)
-{
-    // TODO: move to image loader?!
-
-    if (change) {
-        QString senderName = QObject::sender()->objectName();
-
-        if (senderName == "sort_filename")
-            DkSettingsManager::param().global().sortMode = DkSettings::sort_filename;
-        else if (senderName == "sort_file_size")
-            DkSettingsManager::param().global().sortMode = DkSettings::sort_file_size;
-        else if (senderName == "sort_date_created")
-            DkSettingsManager::param().global().sortMode = DkSettings::sort_date_created;
-        else if (senderName == "sort_date_modified")
-            DkSettingsManager::param().global().sortMode = DkSettings::sort_date_modified;
-        else if (senderName == "sort_random")
-            DkSettingsManager::param().global().sortMode = DkSettings::sort_random;
-        else if (senderName == "sort_ascending")
-            DkSettingsManager::param().global().sortDir = DkSettings::sort_ascending;
-        else if (senderName == "sort_descending")
-            DkSettingsManager::param().global().sortDir = DkSettings::sort_descending;
-
-        if (getTabWidget()->getCurrentImageLoader())
-            getTabWidget()->getCurrentImageLoader()->sort();
+    // search dialog is used for both find and filter
+    // - if by find action, filter is cleared first, dialog is always shown
+    // - if by filter action, filter is cleared (off state) or dialog shown
+    QAction *filterAction = DkActionManager::instance().action(DkActionManager::tools_filter);
+    bool filterMode = sender() == filterAction;
+    if (!loader->folderFilter().isEmpty()) {
+        loader->setFolderFilter(QString{});
+        if (filterMode) {
+            return;
+        }
     }
 
-    QVector<QAction *> sortActions = DkActionManager::instance().sortActions();
-    for (int idx = 0; idx < sortActions.size(); idx++) {
-        if (idx < DkActionManager::sort_ascending)
-            sortActions[idx]->setChecked(idx == DkSettingsManager::param().global().sortMode);
-        else if (idx >= DkActionManager::sort_ascending)
-            sortActions[idx]->setChecked(idx - DkActionManager::sort_ascending
-                                         == DkSettingsManager::param().global().sortDir);
+    auto *searchDialog = new DkSearchDialog(this);
+    if (filterMode) {
+        searchDialog->setMode(DkSearchDialog::Mode::filter);
     }
+
+    DkFileInfoList files;
+    for (auto &imgC : loader->getImages()) {
+        files += imgC->fileInfo();
+    }
+    searchDialog->setFiles(files);
+
+    connect(searchDialog, &DkSearchDialog::filterSignal, loader.data(), &DkImageLoader::setFolderFilter);
+    connect(searchDialog, &DkSearchDialog::loadFileSignal, centralWidget, &DkCentralWidget::loadSearchResult);
+    (void)searchDialog->exec();
 }
 
 void DkNoMacs::goTo()

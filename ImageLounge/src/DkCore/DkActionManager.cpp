@@ -921,7 +921,7 @@ void DkActionManager::createActions(QWidget *parent)
                     "file_find",
                     DkImage::loadIcon(":/nomacs/img/find.svg"),
                     QObject::tr("&Find && Filter"),
-                    QObject::tr("Find an image"),
+                    QObject::tr("Find an image in the current directory"),
                     QKeySequence::Find);
 
     fileActions.addCheckable(file_recursive,
@@ -950,7 +950,7 @@ void DkActionManager::createActions(QWidget *parent)
                              QObject::tr("by &Filename"),
                              QObject::tr("Sort by Filename"),
                              no_shortcut,
-                             sortMode == DkSettings::sort_filename);
+                             sortMode == SortMode::filename);
 
     sortActions.addCheckable(sort_file_size,
                              "sort_file_size",
@@ -958,7 +958,7 @@ void DkActionManager::createActions(QWidget *parent)
                              QObject::tr("by File &Size"),
                              QObject::tr("Sort by File Size"),
                              no_shortcut,
-                             sortMode == DkSettings::sort_file_size);
+                             sortMode == SortMode::file_size);
 
     sortActions.addCheckable(sort_date_created,
                              "sort_date_created",
@@ -966,7 +966,7 @@ void DkActionManager::createActions(QWidget *parent)
                              QObject::tr("by Date &Created"),
                              QObject::tr("Sort by Date Created"),
                              no_shortcut,
-                             sortMode == DkSettings::sort_date_created);
+                             sortMode == SortMode::date_created);
 
     sortActions.addCheckable(sort_date_modified,
                              "sort_date_modified",
@@ -974,7 +974,7 @@ void DkActionManager::createActions(QWidget *parent)
                              QObject::tr("by Date Modified"),
                              QObject::tr("Sort by Date Last Modified"),
                              no_shortcut,
-                             sortMode == DkSettings::sort_date_modified);
+                             sortMode == SortMode::date_modified);
 
     sortActions.addCheckable(sort_random,
                              "sort_random",
@@ -982,7 +982,7 @@ void DkActionManager::createActions(QWidget *parent)
                              QObject::tr("Random"),
                              QObject::tr("Sort in Random Order"),
                              no_shortcut,
-                             sortMode == DkSettings::sort_random);
+                             sortMode == SortMode::random);
 
     sortActions.addCheckable(sort_ascending,
                              "sort_ascending",
@@ -1484,7 +1484,7 @@ void DkActionManager::createActions(QWidget *parent)
                               "tools_filter",
                               filterIcon,
                               QObject::tr("&Filter"),
-                              QObject::tr("Find an image"),
+                              QObject::tr("Filter files in the current directory"),
                               no_shortcut,
                               unchecked);
 

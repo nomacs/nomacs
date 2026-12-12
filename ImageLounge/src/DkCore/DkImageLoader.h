@@ -32,6 +32,7 @@
 #include <QTimer>
 
 #include "DkImageContainer.h"
+#include "DkSettings.h"
 
 #ifdef Q_OS_LINUX
 typedef unsigned char byte;
@@ -64,13 +65,11 @@ public:
     void rotateImage(double angle);
     QSharedPointer<DkImageContainerT> getCurrentImage() const;
     QString filePath() const;
-    QStringList getFileNames() const;
 
     QVector<QSharedPointer<DkImageContainerT>> getImages();
     void setImage(const QImage &img, const QString &editName);
     void setImage(QSharedPointer<DkImageContainerT> img);
     void setCurrentImage(QSharedPointer<DkImageContainerT> newImg);
-    void sort();
 
     // file selection
     void firstFile();
@@ -109,6 +108,18 @@ public:
         temporary, // saving temporary file
     };
 
+    SortMode sortMode() const
+    {
+        return mSortMode;
+    }
+
+    Qt::SortOrder sortOrder() const
+    {
+        return mSortOrder;
+    }
+
+    void sort(SortMode mode, Qt::SortOrder order);
+
 signals:
     void updateSpinnerSignalDelayed(bool start = false, int timeDelayed = 700) const;
     void setPlayer(bool play) const;
@@ -121,6 +132,7 @@ signals:
     void updateDirSignal(QVector<QSharedPointer<DkImageContainerT>> images) const;
     void imageHasGPSSignal(bool hasGPS) const;
     void saveStartedSignal(QSharedPointer<nmc::DkImageContainerT> imgC, nmc::DkImageLoader::SaveReason reason) const;
+    void filterChangedSignal(const QString &filter) const;
 
 public slots:
     void undo();
@@ -164,7 +176,13 @@ public slots:
      * @note if there is no current image, it is set to the temporary file
      **/
     bool saveTempFile(const QImage &img, const QString &baseName, const QString &suffix, SaveReason reason);
+
+    QString folderFilter() const
+    {
+        return mFolderFilterString;
+    }
     void setFolderFilter(const QString &filter);
+
     // load or update dir; emit updateDirSignal if there is a change
     bool loadDir(const QString &newDirPath, bool scanRecursive = true);
     void loadDirRecursive(const QString &newDirPath);
@@ -174,7 +192,6 @@ public slots:
     // new slots
     void currentImageUpdated() const;
     void imageLoaded(bool loaded = false);
-    void imagesSorted();
 
     /**
      * promptSaveBeforeUnload checks whether the image has been edited,
@@ -200,9 +217,7 @@ protected:
     int getSubFolderIdx(int fromIdx, bool forward) const;
     void updateHistory();
     void sortImages();
-    void sortImagesThreaded(QVector<QSharedPointer<DkImageContainerT>> images);
     void createImages(const DkFileInfoList &files, bool sort = true);
-    QVector<QSharedPointer<DkImageContainerT>> sortImages(QVector<QSharedPointer<DkImageContainerT>> images) const;
     void receiveUpdates(bool connectSignals);
 
     static QStringList getFoldersRecursive(const QString &dirPath);
@@ -247,12 +262,11 @@ protected:
     QStringList mSubFolders;
     QVector<QSharedPointer<DkImageContainerT>> mImages;
     QSharedPointer<DkImageContainerT> mCurrentImage;
-    bool mSortingImages = false;
-    bool mSortingIsDirty = false;
     bool mOrientationWarningShown = false;
     bool mSaveOrientationWarningShown = false;
-    QFutureWatcher<QVector<QSharedPointer<DkImageContainerT>>> mCreateImageWatcher;
     QVector<QMetaObject::Connection> mActionConns;
     QSet<QString> mFileSet{};
+    SortMode mSortMode{};
+    Qt::SortOrder mSortOrder{};
 };
 }

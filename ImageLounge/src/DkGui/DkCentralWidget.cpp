@@ -108,7 +108,10 @@ bool DkTabInfo::operator==(const DkTabInfo &o) const
 void DkTabInfo::loadSettings(const QSettings &settings)
 {
     QString file = settings.value("tabFileInfo", "").toString();
+    QString filter = settings.value("tabDirFilter", "").toString();
     int tabSetting = settings.value("tabMode", tab_single_image).toInt();
+    SortMode sortMode = settingToEnum(settings, "tabSortMode", SortMode::filename);
+    Qt::SortOrder sortOrder = settingToEnum(settings, "tabSortDir", Qt::AscendingOrder);
 
     if (tabSetting < TabMode::tab_end) {
         mTabMode = static_cast<enum TabMode>(tabSetting);
@@ -117,16 +120,26 @@ void DkTabInfo::loadSettings(const QSettings &settings)
     }
 
     DkFileInfo info(file);
-    if (info.exists())
-        mImageLoader->setCurrentImage(QSharedPointer<DkImageContainerT>(new DkImageContainerT(info)));
+    if (info.exists()) {
+        Q_ASSERT(mImageLoader->signalsBlocked());
+        mImageLoader->setFolderFilter(filter);
+        mImageLoader->sort(sortMode, sortOrder);
+        if (info.isFile()) {
+            mImageLoader->setCurrentImage(QSharedPointer<DkImageContainerT>(new DkImageContainerT(info)));
+        } else {
+            mImageLoader->setCurrentDir(info);
+        }
+    }
 }
 
 void DkTabInfo::saveSettings(QSettings &settings) const
 {
-    auto imgC = mImageLoader->getCurrentImage();
-    if (imgC)
-        settings.setValue("tabFileInfo", imgC->filePath());
     settings.setValue("tabMode", mTabMode);
+    auto imgC = mImageLoader->getCurrentImage();
+    settings.setValue("tabFileInfo", imgC ? imgC->filePath() : mImageLoader->getDirPath());
+    settings.setValue("tabDirFilter", mImageLoader->folderFilter());
+    enumToSetting(mImageLoader->sortMode(), settings, "tabSortMode");
+    enumToSetting(mImageLoader->sortOrder(), settings, "tabSortDir");
 }
 
 QString DkTabInfo::getFilePath() const
@@ -312,6 +325,14 @@ DkCentralWidget::DkCentralWidget(QWidget *parent)
         });
 #endif
 
+    connect(am.action(DkActionManager::sort_filename), &QAction::triggered, this, &DkCentralWidget::changeSorting);
+    connect(am.action(DkActionManager::sort_file_size), &QAction::triggered, this, &DkCentralWidget::changeSorting);
+    connect(am.action(DkActionManager::sort_date_created), &QAction::triggered, this, &DkCentralWidget::changeSorting);
+    connect(am.action(DkActionManager::sort_date_modified), &QAction::triggered, this, &DkCentralWidget::changeSorting);
+    connect(am.action(DkActionManager::sort_random), &QAction::triggered, this, &DkCentralWidget::changeSorting);
+    connect(am.action(DkActionManager::sort_ascending), &QAction::triggered, this, &DkCentralWidget::changeSorting);
+    connect(am.action(DkActionManager::sort_descending), &QAction::triggered, this, &DkCentralWidget::changeSorting);
+
     // runs in the background & will be deleted with this widget...
     auto *dm = new DkDialogManager(this);
     dm->setCentralWidget(this);
@@ -420,6 +441,11 @@ DkThumbScrollWidget *DkCentralWidget::getThumbScrollWidget() const
     return dynamic_cast<DkThumbScrollWidget *>(mWidgets[thumbs_widget]);
 }
 
+DkBatchWidget *DkCentralWidget::getBatchWidget() const
+{
+    return dynamic_cast<DkBatchWidget *>(mWidgets[batch_widget]);
+}
+
 void DkCentralWidget::currentTabChanged(int idx)
 {
     Q_ASSERT(idx < mTabInfos.size());
@@ -453,6 +479,12 @@ void DkCentralWidget::currentTabChanged(int idx)
 
     if (getThumbScrollWidget())
         getThumbScrollWidget()->clear();
+
+    auto loader = tab->getImageLoader();
+    bool hasFilter = !loader->folderFilter().isEmpty();
+    DkActionManager::instance().action(DkActionManager::tools_filter)->setChecked(hasFilter);
+
+    updateSortActions(loader->sortMode(), loader->sortOrder());
 
     tab->activate();
 
@@ -510,6 +542,11 @@ void DkCentralWidget::connectLoader(QSharedPointer<DkImageLoader> loader) const
             &DkImageLoader::saveStartedSignal,
             this,
             &DkCentralWidget::saveStarted,
+            Qt::UniqueConnection);
+    connect(loader.data(),
+            &DkImageLoader::filterChangedSignal,
+            this,
+            &DkCentralWidget::folderFilterChanged,
             Qt::UniqueConnection);
 }
 
@@ -830,6 +867,19 @@ void DkCentralWidget::imageLoaded(QSharedPointer<DkImageContainerT> img)
     updateTab(tabInfo);
 }
 
+void DkCentralWidget::folderFilterChanged(const QString &filter)
+{
+    // update widget state related to the loader's folder filter
+    // NOTE: do not call DkImageLoader::setFolderFilter() here (transitively)
+    auto *filterAction = DkActionManager::instance().action(DkActionManager::tools_filter);
+    filterAction->setChecked(!filter.isEmpty());
+
+    auto *thumbScene = getThumbScrollWidget();
+    if (thumbScene) {
+        thumbScene->setFolderFilter(filter);
+    }
+}
+
 void DkCentralWidget::saveStarted(QSharedPointer<DkImageContainerT> imgC, DkImageLoader::SaveReason reason)
 {
     // Keep track of images we are saving, if we move to the next image,
@@ -915,6 +965,7 @@ void DkCentralWidget::showThumbView(bool show)
 
         auto imageLoader = tabInfo->getImageLoader();
 
+        tw->setFolderFilter(imageLoader->folderFilter());
         tw->getThumbWidget()->setImageLoader(imageLoader);
         tw->updateThumbs(imageLoader->getImages());
 
@@ -1014,7 +1065,7 @@ void DkCentralWidget::showPreferences(bool show)
 
 DkBatchWidget *DkCentralWidget::createBatch()
 {
-    return new DkBatchWidget(&mThumbLoader, getCurrentDir(), this);
+    return new DkBatchWidget(&mThumbLoader, this);
 }
 
 void DkCentralWidget::openBatch(const QStringList &selectedFiles)
@@ -1029,19 +1080,29 @@ void DkCentralWidget::openBatch(const QStringList &selectedFiles)
     for (QSharedPointer<DkTabInfo> tabInfo : mTabInfos) {
         if (tabInfo->getMode() == DkTabInfo::tab_batch) {
             mTabbar->setCurrentIndex(tabInfo->getTabIdx());
+            getBatchWidget()->setSelectedFiles(selectedFiles);
             return;
         }
     }
 
-    addTab(DkTabInfo::tab_batch);
+    auto currLoader = getCurrentImageLoader();
 
-    auto *bw = dynamic_cast<DkBatchWidget *>(mWidgets[batch_widget]);
-    if (!bw) {
-        qWarning() << "batch widget is NULL where it should not be!";
-        return;
+    auto tabInfo = QSharedPointer<DkTabInfo>::create(DkTabInfo::tab_batch);
+    auto bwLoader = tabInfo->getImageLoader(); // use the tab's loader to sync with actions, etc
+    Q_ASSERT(bwLoader->signalsBlocked()); // setup loader but don't load anything until tab is active
+
+    QString dirPath = getCurrentDir(); // fallback to recents, pictures folder
+    if (dirPath == currLoader->getDirPath()) {
+        bwLoader->setFolderFilter(currLoader->folderFilter());
+        bwLoader->sort(currLoader->sortMode(), currLoader->sortOrder());
     }
+    bwLoader->setCurrentDir(dirPath);
 
+    auto *bw = getBatchWidget();
+    bw->setImageLoader(bwLoader);
     bw->setSelectedFiles(selectedFiles);
+
+    addTab(tabInfo);
 }
 
 void DkCentralWidget::showBatch(bool show)
@@ -1049,9 +1110,11 @@ void DkCentralWidget::showBatch(bool show)
     showViewPort(!show);
     if (show) {
         if (!mWidgets[batch_widget]) {
-            // FIXME: createBatch() wants current dir, but there may be no current dir when restoring tabs
             mWidgets[batch_widget] = createBatch();
             mViewLayout->insertWidget(batch_widget, mWidgets[batch_widget]);
+            auto loader = getCurrentImageLoader();
+            loader->setCurrentDir(getCurrentDir());
+            getBatchWidget()->setImageLoader(loader);
         }
 
         switchWidget(mWidgets[batch_widget]);
@@ -1253,8 +1316,8 @@ bool DkCentralWidget::promptUnloadTab(int idx)
 
     // if user requests close on batch while processing - cancel batch
     if (tabInfo->getMode() == DkTabInfo::tab_batch) {
-        auto *bw = dynamic_cast<DkBatchWidget *>(mWidgets[batch_widget]);
-        return bw->close(); // FIXME: this cancels batch silently (old behavior)
+        auto *bw = getBatchWidget();
+        return bw ? bw->close() : true; // FIXME: this cancels batch silently (old behavior)
     }
 
     // close active plugin, which could set the edited flag
@@ -1353,11 +1416,15 @@ QString DkCentralWidget::getCurrentDir() const
 {
     QString cDir;
 
-    auto imgC = getCurrentImage();
-    if (imgC) {
-        DkFileInfo dirInfo(imgC->fileInfo().dirPath());
-        if (dirInfo.exists())
+    {
+        auto loader = getCurrentImageLoader();
+        Q_ASSERT(loader);
+
+        auto imgC = loader->getCurrentImage();
+        DkFileInfo dirInfo{imgC ? imgC->fileInfo().dirPath() : loader->getDirPath()};
+        if (dirInfo.exists()) {
             cDir = dirInfo.path();
+        }
     }
 
     if (cDir.isEmpty()) {
@@ -1535,12 +1602,72 @@ void DkCentralWidget::loadUrl(const QUrl &url, bool newTab)
         load(fileInfo.path());
 }
 
+void DkCentralWidget::loadSearchResult(const QString &path)
+{
+    QSharedPointer<DkTabInfo> tab = mTabInfos[mTabbar->currentIndex()];
+
+    auto mode = tab->getMode();
+    if (mode == DkTabInfo::tab_single_image) {
+        load(path);
+    } else if (mode == DkTabInfo::tab_thumb_preview) {
+        if (auto *tw = getThumbScrollWidget()) {
+            tw->getThumbWidget()->ensureVisible(path);
+        }
+    } else if (mode == DkTabInfo::tab_batch) {
+        if (auto *bw = getBatchWidget()) {
+            bw->ensureVisible(path);
+        }
+    }
+}
+
 void DkCentralWidget::pasteImage()
 {
     QClipboard *clipboard = QApplication::clipboard();
 
     if (!loadFromMime(clipboard->mimeData()))
         setInfo("Clipboard has no image...");
+}
+
+void DkCentralWidget::updateSortActions(SortMode sortMode, Qt::SortOrder sortOrder)
+{
+    QVector<QAction *> sortActions = DkActionManager::instance().sortActions();
+    for (int idx = 0; idx < sortActions.size(); idx++) {
+        if (idx < DkActionManager::sort_ascending)
+            sortActions[idx]->setChecked(idx == static_cast<int>(sortMode));
+        else if (idx >= DkActionManager::sort_ascending)
+            sortActions[idx]->setChecked(idx - DkActionManager::sort_ascending == sortOrder);
+    }
+}
+
+void DkCentralWidget::changeSorting(bool change)
+{
+    auto sortMode = DkSettingsManager::param().global().sortMode;
+    auto sortOrder = DkSettingsManager::param().global().sortDir;
+    if (change) {
+        QString senderName = QObject::sender()->objectName();
+
+        if (senderName == "sort_filename")
+            sortMode = SortMode::filename;
+        else if (senderName == "sort_file_size")
+            sortMode = SortMode::file_size;
+        else if (senderName == "sort_date_created")
+            sortMode = SortMode::date_created;
+        else if (senderName == "sort_date_modified")
+            sortMode = SortMode::date_modified;
+        else if (senderName == "sort_random")
+            sortMode = SortMode::random;
+        else if (senderName == "sort_ascending")
+            sortOrder = Qt::AscendingOrder;
+        else if (senderName == "sort_descending")
+            sortOrder = Qt::DescendingOrder;
+
+        getCurrentImageLoader()->sort(sortMode, sortOrder);
+
+        DkSettingsManager::param().global().sortMode = sortMode;
+        DkSettingsManager::param().global().sortDir = sortOrder;
+    }
+
+    updateSortActions(sortMode, sortOrder);
 }
 
 void DkCentralWidget::dropEvent(QDropEvent *event)

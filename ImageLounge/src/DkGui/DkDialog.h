@@ -37,6 +37,7 @@
 #include <QRadioButton>
 
 #include "DkBasicLoader.h"
+#include "DkFileInfo.h"
 
 class QDir;
 class QStandardItemModel;
@@ -223,20 +224,15 @@ class DkSearchDialog : public QDialog
     Q_OBJECT
 
 public:
-    enum Buttons {
-        cancel_button = 0,
-        find_button,
-        filter_button,
-
-        button_end,
+    enum class Mode {
+        find,
+        filter,
     };
 
     explicit DkSearchDialog(QWidget *parent = nullptr, Qt::WindowFlags flags = Qt::WindowFlags());
 
-    void setFiles(const QStringList &fileList);
-    void setPath(const QString &dirPath);
-    bool filterPressed() const;
-    void setDefaultButton(int defaultButton = find_button);
+    void setFiles(const DkFileInfoList &fileList);
+    void setMode(Mode mode);
 
 public slots:
     void onSearchBarTextChanged(const QString &text);
@@ -252,10 +248,16 @@ signals:
 protected:
     void updateHistory();
     void init();
-    QStringList makeViewable(const QStringList &resultList, bool forceAll = false);
+
+    enum class DisplayMode {
+        partial, // show partial match for speed
+        full, // show all matching files
+    };
+    void reload(DisplayMode mode);
+    void loadFile(const QModelIndex &modelIndex);
 
     QStringListModel *mStringModel = nullptr;
-    QListView *mResultListView = nullptr;
+    QListView *mListView = nullptr;
     QLineEdit *mSearchBar = nullptr;
     QDialogButtonBox *mButtons = nullptr;
 
@@ -263,14 +265,10 @@ protected:
 
     QString mCurrentSearch;
 
-    QString mPath;
-    QStringList mFileList;
-    QStringList mResultList;
+    DkFileInfoList mFileList;
+    DkFileInfoList mFilteredList;
 
     QString mEndMessage;
-
-    bool mAllDisplayed = true;
-    bool mIsFilterPressed = false;
 };
 
 class DkResizeDialog : public QDialog

@@ -199,6 +199,8 @@ public:
 
     explicit DkBatchInput(DkThumbLoader *thumbLoader, QWidget *parent = nullptr, Qt::WindowFlags f = Qt::WindowFlags());
 
+    void setImageLoader(QSharedPointer<DkImageLoader> loader);
+    void ensureVisible(const QString &path);
     QString getDir() const;
     QStringList getSelectedFiles() const;
     QStringList getSelectedFilesBatch();
@@ -610,9 +612,7 @@ class DkBatchWidget : public DkWidget
     Q_OBJECT
 
 public:
-    explicit DkBatchWidget(DkThumbLoader *thumbLoader,
-                           const QString &currentDirectory = QString(),
-                           QWidget *parent = nullptr);
+    DkBatchWidget(DkThumbLoader *thumbLoader, QWidget *parent);
     ~DkBatchWidget() override;
 
     enum batchWidgets {
@@ -626,6 +626,8 @@ public:
         batchWidgets_end
     };
 
+    void setImageLoader(QSharedPointer<DkImageLoader> loader);
+    void ensureVisible(const QString &path);
     bool cancel();
 
 public slots:
@@ -667,8 +669,6 @@ protected:
 
     QStackedLayout *mCentralLayout = nullptr;
     int mCurrentIndex = 0;
-
-    QString mCurrentDirectory;
 
     DkBatchProcessing *mBatchProcessing = nullptr;
 

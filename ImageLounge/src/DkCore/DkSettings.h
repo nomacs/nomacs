@@ -40,6 +40,24 @@ class QTranslator;
 
 namespace nmc
 {
+Q_NAMESPACE
+enum class SortMode {
+    filename,
+    file_size,
+    date_created,
+    date_modified,
+    random,
+};
+Q_ENUM_NS(SortMode)
+
+// Load an enum registered with metatype system; invalid/missing value->defaultValue
+template<typename Enum>
+DllCoreExport Enum settingToEnum(const QSettings &settings, const char *key, Enum defaultValue);
+
+// Store an enum registered with metatype system; the storage type is <int> for backwards-compatibility
+template<typename Enum>
+DllCoreExport void enumToSetting(Enum value, QSettings &settings, const char *key);
+
 /**
  * @brief Wrap QSettings to override format and location of settings file
  * @note The settings format must be Ini or else backup/restore and other functions are broken,
@@ -116,22 +134,6 @@ public:
     {
         return modeIsFullscreen(mode) ? mode : mode + mode_fullscreen_offset;
     }
-
-    enum sortMode {
-        sort_filename,
-        sort_file_size,
-        sort_date_created,
-        sort_date_modified,
-        sort_random,
-        sort_end,
-    };
-
-    enum sortDir {
-        sort_ascending,
-        sort_descending,
-
-        sort_dir_end,
-    };
 
     enum rawThumb {
         raw_thumb_always,
@@ -295,8 +297,8 @@ public:
         QString setupVersion;
         int numThreads;
 
-        int sortMode;
-        int sortDir;
+        SortMode sortMode;
+        Qt::SortOrder sortDir;
         quint32 sortSeed;
         QString pluginsDir;
 

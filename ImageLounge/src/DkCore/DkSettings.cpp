@@ -36,6 +36,7 @@
 #include <QFileInfo>
 #include <QImageReader>
 #include <QImageWriter>
+#include <QMetaEnum>
 #include <QMimeDatabase>
 #include <QRandomGenerator>
 #include <QScreen>
@@ -55,6 +56,49 @@
 
 namespace nmc
 {
+// convert a QVariant to Q_ENUM-registered enum, always returning a valid enum
+// NOTE: if the enum contains a sentinel, it will be considered valid input
+template<typename Enum>
+static Enum variantToEnum(const QVariant &variant, Enum defaultValue)
+{
+    if (!variant.canConvert<Enum>()) {
+        return defaultValue;
+    }
+
+    Enum value = variant.value<Enum>();
+    QMetaEnum metaEnum = QMetaEnum::fromType<Enum>();
+    Q_ASSERT(metaEnum.isValid());
+    const char *key = metaEnum.valueToKey(static_cast<int>(value));
+    return key ? value : defaultValue;
+}
+
+// convert a Q_ENUM-registered enum to QVariant
+template<typename Enum>
+static QVariant enumToVariant(Enum value)
+{
+    // we don't check the value because an invalid one came from within nomacs,
+    // whereas when reading a setting it came from an old nomacs or user-edited settings file
+    return static_cast<int>(value);
+}
+
+template<typename Enum>
+Enum settingToEnum(const QSettings &settings, const char *key, Enum defaultValue)
+{
+    QVariant variant = settings.value(key, enumToVariant(defaultValue));
+    return variantToEnum<Enum>(variant, defaultValue);
+}
+
+template<typename Enum>
+void enumToSetting(Enum value, QSettings &settings, const char *key)
+{
+    settings.setValue(key, enumToVariant(value));
+}
+
+template void enumToSetting(SortMode value, QSettings &settings, const char *key);
+template SortMode settingToEnum<SortMode>(const QSettings &, const char *, SortMode);
+
+template void enumToSetting(Qt::SortOrder value, QSettings &settings, const char *key);
+template Qt::SortOrder settingToEnum<Qt::SortOrder>(const QSettings &, const char *, Qt::SortOrder);
 
 DkSettings::DkSettings()
 {
@@ -443,8 +487,8 @@ void DkSettings::load(QSettings &settings, bool defaults)
     global_p.language = settings.value("language", global_p.language).toString();
     global_p.numThreads = settings.value("numThreads", global_p.numThreads).toInt();
 
-    global_p.sortMode = settings.value("sortMode", global_p.sortMode).toInt();
-    global_p.sortDir = settings.value("sortDir", global_p.sortDir).toInt();
+    global_p.sortMode = settingToEnum(settings, "sortMode", global_p.sortMode);
+    global_p.sortDir = settingToEnum(settings, "sortDir", global_p.sortDir);
     global_p.setupPath = settings.value("setupPath", global_p.setupPath).toString();
     global_p.setupVersion = settings.value("setupVersion", global_p.setupVersion).toString();
     global_p.zoomOnWheel = settings.value("zoomOnWheel", global_p.zoomOnWheel).toBool();
@@ -751,9 +795,9 @@ void DkSettings::save(QSettings &settings, bool force)
     if (force || global_p.numThreads != global_d.numThreads)
         settings.setValue("numThreads", global_p.numThreads);
     if (force || global_p.sortMode != global_d.sortMode)
-        settings.setValue("sortMode", global_p.sortMode);
+        enumToSetting(global_p.sortMode, settings, "sortMode");
     if (force || global_p.sortDir != global_d.sortDir)
-        settings.setValue("sortDir", global_p.sortDir);
+        enumToSetting(global_p.sortDir, settings, "sortDir");
     if (force || global_p.setupPath != global_d.setupPath)
         settings.setValue("setupPath", global_p.setupPath);
     if (force || global_p.setupVersion != global_d.setupVersion)
@@ -1038,8 +1082,8 @@ void DkSettings::setToDefaultSettings()
     global_p.setupPath = "";
     global_p.setupVersion = "";
     global_p.numThreads = -1;
-    global_p.sortMode = sort_filename;
-    global_p.sortDir = sort_ascending;
+    global_p.sortMode = SortMode::filename;
+    global_p.sortDir = Qt::AscendingOrder;
     global_p.sortSeed = QRandomGenerator::global()->generate();
     global_p.zoomOnWheel = true;
     global_p.horZoomSkips = true;
