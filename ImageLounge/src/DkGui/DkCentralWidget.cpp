@@ -110,8 +110,10 @@ void DkTabInfo::loadSettings(const QSettings &settings)
     QString file = settings.value("tabFileInfo", "").toString();
     QString filter = settings.value("tabDirFilter", "").toString();
     int tabSetting = settings.value("tabMode", tab_single_image).toInt();
-    SortMode sortMode = settingToEnum(settings, "tabSortMode", SortMode::filename);
-    Qt::SortOrder sortOrder = settingToEnum(settings, "tabSortDir", Qt::AscendingOrder);
+
+    const auto &globalSettings = DkSettingsManager::param().global();
+    SortMode sortMode = settingToEnum(settings, "tabSortMode", globalSettings.sortMode);
+    Qt::SortOrder sortOrder = settingToEnum(settings, "tabSortDir", globalSettings.sortDir);
 
     if (tabSetting < TabMode::tab_end) {
         mTabMode = static_cast<enum TabMode>(tabSetting);
