@@ -1,27 +1,21 @@
+
 # Versioning nomacs
-For nomacs, we use old-school software versioning with ``MAJOR.MINOR.BUILD`` (i.e. 3.14.1449). We have elaborated our versioning system such that installer scripts, cmake and nomacs automatically have the same version.
+
+For nomacs, we use old-school software versioning with ``MAJOR.MINOR.PATCH`` (e.g. 3.14.1). We have elaborated our versioning system such that installer scripts, cmake and nomacs automatically have the same version.
 
 ## Updating the Version
 
 To change version that will appear in builds:
 - In `ImageLounge/CMakeLists.txt` change `NOMACS_VERSION_*`.
-- Change `scripts/utils/version.cache` to match.
+- `git grep <current-version>` to find all occurrences and update them.
 
 Everything else should update automatically when re-running cmake.
 
-## Stable AppImage release assets
+## Scripts [Outdated]
 
-After updating the version files, run the **Linux workflow** manually on the
-release branch or tag. For a stable release, enable `stable_release` to
-produce a `nomacs-linux-<arch>.AppImage` and matching `.AppImage.zsync` for
-each release architecture. Validate the AppImages and attach both files to
-the draft release with their original names. Publish the validated draft as
-the latest release so AppImageUpdate can find the update files.
+Version incrementing is deprecated, all builds are published
+with the git hash as the absolute identifier and we do not track build system changes. If dependencies or build system changes require a new release, we bump the `PATCH` version instead.
 
-Leave `stable_release` off for beta releases and development builds. The
-option is off by default.
-
-## Scripts
 While [versionincrement.py](../../scripts/versionincrement.py) increments the current (globally used) nomacs version by updating [version.cache](../../scripts/utils/version.cache):
 ```bash
 python scripts/versionincrement.py 3.14
