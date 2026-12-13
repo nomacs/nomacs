@@ -1119,7 +1119,6 @@ void DkCentralWidget::openBatch(const QStringList &selectedFiles)
     auto *bw = getBatchWidget();
     bw->setImageLoader(bwLoader);
     bw->setSelectedFiles(selectedFiles);
-
 }
 
 void DkCentralWidget::showBatch(bool show)
