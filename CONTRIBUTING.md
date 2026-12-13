@@ -1,4 +1,4 @@
-# Contributing
+ # Contributing
 
 The best way to improve nomacs is your contribution. There are several areas in need of contributors that do not involve programming tasks.
 
@@ -15,6 +15,8 @@ The best way to improve nomacs is your contribution. There are several areas in 
 - **Testing**
   - Try to break things
   - Compile nomacs and test the latest changes in-between releases
+  - Test beta versions
+  - Test open pull request builds
   
 - **Documentation**
   - Add or update FAQ (search issues for ideas)
@@ -35,7 +37,7 @@ git checkout -b <my-feature> main
 
 - [Build](README.md) nomacs on your machine.
 - Make your changes.
-- Commit in small chunks (one feature/bug fix per commit). Use separate commits for refactoring and build system changes. This makes changes easier to review and revise.
+- Commit in small chunks (one feature/bug fix per commit).
 - Use clang-tidy, clang-format, gersemi to find errors, non-compliance to guidelines, and format sources/cmake files.
 - Changed code should compile without warnings.
 - Push to your fork and submit a pull request.
@@ -51,6 +53,9 @@ We will usually comment on pull requests within one week. Here are some things t
   - `fix[(scope)]: <describe bug>` if it fixes a bug.
   - `feat[(scope)]: <describe feature>` if it adds a feature
   - If you have fixed an issue, add `Fixes: #<num>` in the body, on one line.
+  - Use separate commits for bug fixes, new features, refactoring, formatting, and build system changes.
+  - Squash revisions to previous commits if they are trivial or fix a typo.
+  - Wrap lines at 80 characters.
 
 ## Code Style
 
