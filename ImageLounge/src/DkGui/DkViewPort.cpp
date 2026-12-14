@@ -336,7 +336,7 @@ void DkViewPort::setImage(const QImage &newImg)
     if (mLoader->hasSvg() && !mLoader->isEdited())
         loadSvg();
 
-    mImgRect = QRectF(QPointF(), getImageSize());
+    // mImgRect = QRectF(QPointF(), getImageSize());
 
     DkActionManager::instance().enableImageActions(!newImg.isNull());
 
@@ -344,6 +344,7 @@ void DkViewPort::setImage(const QImage &newImg)
         mController->imagePresenceChanged(isImageLoaded);
 
     updateImageMatrix(static_cast<DkSettings::keepZoom>(DkSettingsManager::param().display().keepZoom));
+    controlImagePosition();
 
     mController->getPlayer()->startTimer();
     emit viewImageChanged();
