@@ -2137,7 +2137,19 @@ void DkViewPortFrameless::paintEvent(QPaintEvent *event)
 
 void DkViewPortFrameless::resizeEvent(QResizeEvent *event)
 {
+    // If the change in area is small, probably fullscreen/window state change,
+    // keep the image position unchanged since it probably won't go out of view.
+    QSize oldSize = event->oldSize();
+    QSize newSize = event->size();
+    int widthChange = std::abs(oldSize.width() - newSize.width());
+    int heightChange = std::abs(oldSize.height() - newSize.height());
+    if (widthChange < 100 && heightChange < 100) {
+        mPreventRecentering = true;
+    }
+
     DkViewPort::resizeEvent(event);
+
+    mPreventRecentering = false;
 
     mStartActionsRects.clear();
     mStartActionsIcons.clear();
@@ -2332,6 +2344,10 @@ void DkViewPortFrameless::controlImagePosition()
 
 void DkViewPortFrameless::centerImage()
 {
+    if (mPreventRecentering) {
+        return;
+    }
+    DkViewPort::centerImage();
 }
 
 // DkViewPortContrast --------------------------------------------------------------------

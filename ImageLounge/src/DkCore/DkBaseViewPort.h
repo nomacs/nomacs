@@ -257,6 +257,7 @@ protected:
     };
 
     virtual void controlImagePosition();
+    virtual void centerImage();
 
 private:
     void zoomLeveled(double factor = 0.5, const QPointF &center = QPointF(-1, -1));
@@ -264,7 +265,6 @@ private:
 
     bool gestureEvent(QGestureEvent *event);
 
-    virtual void centerImage();
     void changeCursor();
     void zoomToPoint(double factor, const QPointF &pos);
 
