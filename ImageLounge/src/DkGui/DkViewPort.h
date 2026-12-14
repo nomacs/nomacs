@@ -270,6 +270,8 @@ private:
     [[nodiscard]] ZoomPos calcZoomCenter(const QPointF &center, double factor) const override;
     void controlImagePosition() override;
     void centerImage() override;
+
+    bool mPreventRecentering = false;
 };
 
 class DllCoreExport DkViewPortContrast : public DkViewPort
