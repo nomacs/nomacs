@@ -75,13 +75,14 @@ DkTabInfo::DkTabInfo(const QSharedPointer<DkImageContainerT> imgC, int idx, QObj
     : QObject(parent)
 {
     mImageLoader = QSharedPointer<DkImageLoader>(new DkImageLoader());
+    deactivate();
 
-    if (!imgC)
-        deactivate();
-    mImageLoader->setCurrentImage(imgC);
-
-    if (imgC)
+    if (imgC) {
+        mAvailableForNewImage = false;
         mTabMode = tab_single_image;
+        mImageLoader->setCurrentImage(imgC);
+    }
+
     mTabIdx = idx;
 }
 
@@ -264,6 +265,7 @@ bool DkTabInfo::useForNewImageTab() const
     case tab_empty:
         return true;
     case tab_single_image:
+        return mAvailableForNewImage;
     case tab_thumb_preview:
     case tab_batch:
     case tab_end:
@@ -1507,6 +1509,9 @@ void DkCentralWidget::load(const QString &path)
         loader->setCurrentImage(img);
         showViewPort();
     }
+
+    // prevent tab from being reused for "new tab" even if it has no loaded content anymore
+    tab->setUnavailable();
 
     // must update tab text/icon here in case loading fails
     updateTab(tab);

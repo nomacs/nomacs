@@ -100,10 +100,16 @@ public:
     // than create a new tab
     bool useForNewImageTab() const;
 
+    void setUnavailable()
+    {
+        mAvailableForNewImage = false;
+    }
+
 protected:
     QSharedPointer<DkImageLoader> mImageLoader;
     int mTabIdx = 0;
     enum TabMode mTabMode = tab_recent_files;
+    bool mAvailableForNewImage = true;
 };
 
 class DkViewPort;
