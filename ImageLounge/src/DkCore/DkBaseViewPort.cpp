@@ -118,6 +118,15 @@ void DkBaseViewPort::setMinZoomLevelTo1()
     emit zoomLevelRangeChanged();
 }
 
+void DkBaseViewPort::clear()
+{
+    mWorldMatrix.reset();
+    mImgMatrix.reset();
+    mImgViewRect = {};
+    mViewportRect = {};
+    mImgRect = {};
+}
+
 // zoom - pan --------------------------------------------------------------------
 void DkBaseViewPort::resetView()
 {
