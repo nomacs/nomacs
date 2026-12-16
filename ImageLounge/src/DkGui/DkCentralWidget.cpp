@@ -787,6 +787,9 @@ bool DkCentralWidget::removeTab(int tabIdx)
         qApp->quit();
         return true;
     } else {
+        // since all images/tabs closed, viewport should behave like a new instance
+        getViewPort()->clear();
+
         // make sure we have at least one tab
         addTab(DkTabInfo::tab_recent_files);
     }
