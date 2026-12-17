@@ -260,6 +260,11 @@ void DkViewPort::updateLoadedImage()
     }
 }
 
+void DkViewPort::onLoadStarted(QSharedPointer<DkImageContainerT> image)
+{
+    Q_UNUSED(image);
+}
+
 void DkViewPort::onImageLoaded(QSharedPointer<DkImageContainerT> image, bool loaded)
 {
     // things todo if a file was not loaded...
@@ -1964,6 +1969,12 @@ void DkViewPort::connectLoader(QSharedPointer<DkImageLoader> loader, bool connec
 
     if (connectSignals) {
         connect(loader.data(),
+                &DkImageLoader::loadStartedSignal,
+                this,
+                &DkViewPort::onLoadStarted,
+                Qt::UniqueConnection);
+
+        connect(loader.data(),
                 &DkImageLoader::imageLoadedSignal,
                 this,
                 &DkViewPort::onImageLoaded,
@@ -2014,6 +2025,8 @@ void DkViewPort::connectLoader(QSharedPointer<DkImageLoader> loader, bool connec
                 loader.data(),
                 &DkImageLoader::loadFileAt);
     } else {
+        disconnect(loader.data(), &DkImageLoader::loadStartedSignal, this, &DkViewPort::onLoadStarted);
+
         disconnect(loader.data(), &DkImageLoader::imageLoadedSignal, this, &DkViewPort::onImageLoaded);
 
         disconnect(loader.data(),
@@ -2099,6 +2112,7 @@ DkViewPortFrameless::DkViewPortFrameless(DkThumbLoader *thumbLoader, QWidget *pa
     mStartIcons.append(QIcon{":/nomacs/img/dir.svg"});
 
     mResetWhenZoomPastFit = false;
+    mDrawFramelessUI = true;
 }
 
 DkBaseViewPort::ZoomPos DkViewPortFrameless::calcZoomCenter(const QPointF &center, double /* unused */) const
@@ -2193,8 +2207,9 @@ void DkViewPortFrameless::eraseBackground(QPainter &painter) const
         painter.setWorldMatrixEnabled(true);
     }
 
-    if (!mImgStorage.isEmpty())
+    if (!mImgStorage.isEmpty() || !mDrawFramelessUI) {
         return;
+    }
 
     painter.setWorldTransform(mImgMatrix);
     painter.setBrush(QColor(127, 144, 144, 200));
@@ -2223,6 +2238,27 @@ void DkViewPortFrameless::eraseBackground(QPainter &painter) const
                             mStartBgRect.width() - 100.0,
                             20.0};
     painter.drawText(tmpRect, infoText);
+}
+
+void DkViewPortFrameless::onLoadStarted(QSharedPointer<DkImageContainerT> image)
+{
+    mDrawFramelessUI = false;
+    DkViewPort::onLoadStarted(image);
+}
+
+void DkViewPortFrameless::onImageLoaded(QSharedPointer<DkImageContainerT> image, bool loaded)
+{
+    Q_UNUSED(image)
+    if (!loaded && mImgStorage.isEmpty()) {
+        clear();
+    }
+    DkViewPort::onImageLoaded(image, loaded);
+}
+
+void DkViewPortFrameless::clear()
+{
+    DkViewPort::clear();
+    mDrawFramelessUI = true;
 }
 
 void DkViewPortFrameless::drawFrame(QPainter &painter)

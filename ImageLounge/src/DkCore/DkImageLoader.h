@@ -116,7 +116,8 @@ signals:
     // new signals
     void imageUpdatedSignal(QSharedPointer<DkImageContainerT> image) const;
     void imageUpdatedSignal(int idx) const; // folder scrollbar needs that
-    void imageLoadedSignal(QSharedPointer<DkImageContainerT> image, bool loaded = true) const;
+    void loadStartedSignal(QSharedPointer<DkImageContainerT> image) const;
+    void imageLoadedSignal(QSharedPointer<DkImageContainerT> image, bool loaded) const;
     void showInfoSignal(const QString &msg, int time = 3000, int position = 0) const;
     void updateDirSignal(QVector<QSharedPointer<DkImageContainerT>> images) const;
     void imageHasGPSSignal(bool hasGPS) const;
