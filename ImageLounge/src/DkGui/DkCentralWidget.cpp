@@ -598,7 +598,16 @@ DkThumbScrollWidget *DkCentralWidget::createThumbScrollWidget()
     thumbScrollWidget->registerAction(DkActionManager::instance().action(DkActionManager::panel_thumbview));
 
     // thumbnail preview widget
-    connect(thumbScrollWidget->getThumbWidget(), &DkThumbScene::loadFileSignal, this, &DkCentralWidget::load);
+    // optionally open images in a new tab so the folder view stays available
+    connect(thumbScrollWidget->getThumbWidget(),
+            &DkThumbScene::loadFileSignal,
+            this,
+            [this](const QString &filePath, bool) {
+                if (DkSettingsManager::param().app().openNewTab)
+                    loadUnique(filePath, true);
+                else
+                    load(filePath);
+            });
     connect(thumbScrollWidget, &DkThumbScrollWidget::batchProcessFilesSignal, this, &DkCentralWidget::openBatch);
 
     return thumbScrollWidget;
