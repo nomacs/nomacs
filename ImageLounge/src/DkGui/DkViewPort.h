@@ -229,7 +229,6 @@ private:
     QSharedPointer<QBuffer> mMovieIo;
 
     bool mGestureStarted = false;
-    bool mDisabledBackground = false; // disables drawBackground() (frameless dialog)
 
     // Fading stuff
     bool mAnimationBufferHasAlpha = false;
