@@ -773,6 +773,8 @@ void DkImageLoader::load(QSharedPointer<DkImageContainerT> image /* = QSharedPoi
     if (!loaded) {
         emit updateSpinnerSignalDelayed(false);
         emit imageLoadedSignal(mCurrentImage, false);
+    } else {
+        emit loadStartedSignal(mCurrentImage);
     }
 
     // if loaded is false, we definitively know that the file does not exist -> early exception here?

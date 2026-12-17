@@ -134,6 +134,9 @@ protected:
 
     DkControlWidget *mController = nullptr;
 
+    virtual void onLoadStarted(QSharedPointer<DkImageContainerT> image);
+    virtual void onImageLoaded(QSharedPointer<DkImageContainerT> image, bool loaded);
+
 private:
     [[nodiscard]] ZoomPos calcZoomCenter(const QPointF &center, double factor) const override;
     void emitZoomSignal();
@@ -186,8 +189,6 @@ private:
     void previousMovieFrame();
     void updateMovieFrameInfo(int frameNumber);
     void animateFade();
-
-    void onImageLoaded(QSharedPointer<DkImageContainerT> image, bool loaded = true);
 
     // functions
     int swipeRecognition(QPoint start, QPoint end);
@@ -255,11 +256,15 @@ protected:
     void paintEvent(QPaintEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
 
-    // functions
     void drawFrame(QPainter &painter);
     void eraseBackground(QPainter &painter) const override;
 
+    void onLoadStarted(QSharedPointer<DkImageContainerT> image) override;
+    void onImageLoaded(QSharedPointer<DkImageContainerT> image, bool loaded = true) override;
+
 private:
+    void clear() override;
+
     QVector<QAction *> mStartActions;
     QVector<QIcon> mStartIcons;
     QVector<QRectF> mStartActionsRects;
@@ -272,6 +277,7 @@ private:
     void centerImage() override;
 
     bool mPreventRecentering = false;
+    bool mDrawFramelessUI = false;
 };
 
 class DllCoreExport DkViewPortContrast : public DkViewPort
