@@ -1158,6 +1158,7 @@ QRegion DkCentralWidget::getFramelessMask() const
     }
 
     switch (tabInfo->getMode()) {
+    case nmc::DkTabInfo::tab_empty:
     case nmc::DkTabInfo::tab_single_image: {
         DkViewPort *viewport = getViewPort();
         if (viewport && viewport->isVisible()) {
@@ -1178,9 +1179,6 @@ QRegion DkCentralWidget::getFramelessMask() const
         }
         break;
     }
-    case nmc::DkTabInfo::tab_empty: {
-        // nothing here
-    } break;
     case nmc::DkTabInfo::tab_preferences:
     case nmc::DkTabInfo::tab_batch:
     case nmc::DkTabInfo::tab_end: {

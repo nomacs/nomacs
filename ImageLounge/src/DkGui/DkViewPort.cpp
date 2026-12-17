@@ -2291,7 +2291,7 @@ QRegion DkViewPortFrameless::getFramelessMask() const
     QRegion mask = DkViewPort::getFramelessMask();
 
     // NOTE: same condition as eraseBackground()
-    if (!mImgStorage.isEmpty()) {
+    if (!mImgStorage.isEmpty() || !mDrawFramelessUI) {
         return mask;
     }
 
