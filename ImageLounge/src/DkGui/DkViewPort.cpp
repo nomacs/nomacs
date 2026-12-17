@@ -314,8 +314,6 @@ void DkViewPort::onImageLoaded(QSharedPointer<DkImageContainerT> image, bool loa
 
 void DkViewPort::setImage(const QImage &newImg)
 {
-    mDisabledBackground = false;
-
     // calling show here fixes issues with the HUD
     // FIXME: would update() be better or is this still needed?
     show();
@@ -922,8 +920,7 @@ void DkViewPort::paintEvent(QPaintEvent *event)
         // now disable world matrix for overlay display
         painter.setWorldMatrixEnabled(false);
     } else {
-        if (!mDisabledBackground)
-            eraseBackground(painter);
+        eraseBackground(painter);
     }
 
     // draw the cropping rect
@@ -1740,7 +1737,6 @@ bool DkViewPort::unloadImage()
 void DkViewPort::deactivate()
 {
     setImage(QImage());
-    mDisabledBackground = true;
 }
 
 void DkViewPort::loadFile(const QString &filePath)
