@@ -1509,9 +1509,11 @@ QRegion DkViewPort::getFramelessMask() const
     const QWidget *wnd = topLevelWidget();
 
     // add image
-    QRect r = getImageViewRect().toRect();
-    r.moveTopLeft(this->mapTo(wnd, r.topLeft()));
-    mask += r;
+    if (!mImgStorage.isEmpty()) {
+        QRect r = getImageViewRect().toRect();
+        r.moveTopLeft(this->mapTo(wnd, r.topLeft()));
+        mask += r;
+    }
 
     // add hud widgets
     mask += getController()->getFramelessMask();
