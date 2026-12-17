@@ -2186,6 +2186,9 @@ bool DkNoMacsFrameless::event(QEvent *event)
                 QRegion windowMask = this->rect();
                 windowMask -= tabWidget->geometry(); // subtract transparent content area
                 windowMask += tabWidget->getFramelessMask(); // add region opaque for input
+                if (mQuickAccessEdit && mQuickAccessEdit->isVisible()) {
+                    windowMask += mQuickAccessEdit->geometry();
+                }
                 windowMask &= this->rect(); // clip to window
                 newMask = windowMask;
             }
