@@ -2253,12 +2253,13 @@ bool DkNoMacsFrameless::event(QEvent *event)
 void DkNoMacsFrameless::paintEvent(QPaintEvent *event)
 {
     // uncomment to debug the mask and set nomacs background to semitransparent to see it
-    // if (mUseWindowMask) {
-    //     QPainter painter(this);
-    //     for (auto &r : mWindowMask.rects()) {
-    //         painter.fillRect(r, QColor{0, 255, 0, 200});
-    //     }
-    // }
+    static bool debugMask = qEnvironmentVariableIsSet("NOMACS_DEBUG_INPUTMASK");
+    if (mUseWindowMask && debugMask) {
+        QPainter painter(this);
+        for (auto &r : mWindowMask.rects()) {
+            painter.fillRect(r, QColor{0, 255, 0, 200});
+        }
+    }
 
     // paint background color behind main window docks etc
     const QRegion mask = QRegion(event->rect()).subtracted(centralWidget()->geometry());
