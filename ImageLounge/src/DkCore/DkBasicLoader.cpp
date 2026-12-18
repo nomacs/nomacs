@@ -594,15 +594,17 @@ bool DkBasicLoader::loadROH(const QString &filePath, QImage &img, QSharedPointer
     if (!ba || ba->isEmpty())
         return false;
 
-    int rohW = 4000;
-    int rohH = 2672;
+    const int rohW = 4000;
+    const int rohH = 2672;
+    if (ba->size() < (2 * rohW * rohH)) {
+        return false;
+    }
+
     unsigned char fByte; // first byte
     unsigned char sByte; // second byte
 
     const auto *pData = (const unsigned char *)ba->constData();
-    auto buffer = std::make_unique<unsigned char>(rohW * rohH);
-    if (!buffer || ba->size() < (2 * rohW * rohH))
-        return false;
+    auto buffer = std::make_unique<unsigned char[]>(rohW * rohH);
 
     auto *const buffPtr = buffer.get();
     for (long long i = 0; i < (rohW * rohH); i++) {
