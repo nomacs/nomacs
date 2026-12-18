@@ -2562,7 +2562,12 @@ bool DkTgaLoader::load(QSharedPointer<QByteArray> ba)
     // thanks!
     Header header = {};
 
-    auto *dataC = (const uint8_t *)ba->data();
+    if (ba->size() < 18) { // the TGA header is 18 bytes
+        return false;
+    }
+
+    const uint8_t *dataC = reinterpret_cast<const uint8_t *>(ba->constData());
+    const uint8_t *const dataEnd = dataC + ba->size();
 
     /* Display the header fields */
     header.idlength = *dataC;
@@ -2628,16 +2633,13 @@ bool DkTgaLoader::load(QSharedPointer<QByteArray> ba)
         return false;
     }
 
-    auto *pixels = new Pixel[header.width * header.height * sizeof(Pixel)];
-
-    if (!pixels) {
-        qWarning() << "[TGA] could not allocate" << header.width * header.height * sizeof(Pixel) / 1024 << "KB";
-        return false;
-    }
-
     ///* Skip over unnecessary stuff */
     int skipover = header.idlength;
-    skipover += header.colourmaptype * header.colourmaplength;
+    skipover += header.colourmaptype * header.colourmaplength * ((header.colourmapdepth + 7) / 8);
+    if (skipover > dataEnd - dataC) {
+        qWarning() << "[TGA] file is truncated";
+        return false;
+    }
     dataC += skipover;
 
     /* Read the image */
@@ -2647,7 +2649,27 @@ bool DkTgaLoader::load(QSharedPointer<QByteArray> ba)
     if (bytes2read > 4) // we already checked bitsperpixel, but make this more obvious
         return false;
 
-    for (int n = 0; n < header.width * header.height;) {
+    const qint64 numPixels = static_cast<qint64>(header.width) * header.height;
+    auto pixels = std::make_unique<Pixel[]>(numPixels);
+
+    bool ok = true;
+    for (qint64 n = 0; n < numPixels;) {
+        // a packet must fit both the pixel buffer and the remaining input
+        qint64 packetPixels = 1;
+        qint64 packetBytes = bytes2read;
+        if (header.datatypecode == 10) {
+            if (dataC >= dataEnd) {
+                ok = false;
+                break;
+            }
+            packetPixels = (*dataC & 0x7f) + 1;
+            packetBytes = 1 + ((*dataC & 0x80) ? 1 : packetPixels) * bytes2read;
+        }
+        if (packetPixels > numPixels - n || packetBytes > dataEnd - dataC) {
+            ok = false;
+            break;
+        }
+
         if (header.datatypecode == 2) { /* Uncompressed */
             for (int bi = 0; bi < bytes2read; bi++, dataC++)
                 p[bi] = *dataC;
@@ -2679,14 +2701,17 @@ bool DkTgaLoader::load(QSharedPointer<QByteArray> ba)
         }
     }
 
-    mImg = QImage((uchar *)pixels, header.width, header.height, QImage::Format_ARGB32);
+    if (!ok) {
+        qWarning() << "[TGA] corrupt or truncated pixel data";
+        return false;
+    }
+
+    mImg = QImage((uchar *)pixels.get(), header.width, header.height, QImage::Format_ARGB32);
     mImg = mImg.copy();
 
     // I somehow expected the 5th bit to be 0x10 -> but Paul seems to have a 0th bit : )
     if (!(header.imagedescriptor & 0x20))
         mImg = DkImage::flipImage(mImg, Qt::Vertical);
-
-    delete[] pixels;
 
     return true;
 }

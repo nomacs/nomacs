@@ -429,6 +429,7 @@ namespace tga
 typedef struct {
     uint8_t r, g, b, a;
 } Pixel;
+static_assert(sizeof(Pixel) == 4);
 
 typedef struct {
     uint8_t idlength;
