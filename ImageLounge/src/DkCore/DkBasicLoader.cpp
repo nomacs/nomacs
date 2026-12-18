@@ -285,7 +285,6 @@ bool DkBasicLoader::loadGeneral(const QString &filePath, QSharedPointer<QByteArr
     //
     // - RAW must precede TIFF (most RAW formats use TIFF container)
     // - Qt should get first attempt as it is more actively maintained (in case of future CVEs etc)
-    // - Qt 5.15 TGA plugin cannot read some TGAs correctly, and won't report an error, so try ours first
     // - tiff after Qt as that also has support
     // - roh/vec go last since they are rarely used, I can't source a test file for either
     //
@@ -317,14 +316,6 @@ bool DkBasicLoader::loadGeneral(const QString &filePath, QSharedPointer<QByteArr
             loader = "raw";
     }
 #endif
-
-    // TGA loader adds variants unsupported in QT
-    // ideally, this comes after Qt loader fails, however 5.15 will
-    // fail silently and produce a bad image in certain cases
-    if (loader.isNull() && suffix == "tga") {
-        if (loadTGA(mFile, img, ba))
-            loader = "tga";
-    }
 
     // Qt loader (by file extension match or by content (no suffix))
     // - if the suffix has no match in Qt, this will fail
@@ -622,19 +613,6 @@ bool DkBasicLoader::loadROH(const QString &filePath, QImage &img, QSharedPointer
     img = img.copy(); // buffPtr is not owned pointer
 
     return true;
-}
-
-bool DkBasicLoader::loadTGA(const QString &filePath, QImage &img, QSharedPointer<QByteArray> ba) const
-{
-    if (!ba || ba->isEmpty())
-        ba = loadFileToBuffer(filePath);
-
-    tga::DkTgaLoader tl = tga::DkTgaLoader(ba);
-
-    bool success = tl.load();
-    img = tl.image();
-
-    return success;
 }
 
 bool DkBasicLoader::loadRAW(const QString &filePath, QImage &img, QSharedPointer<QByteArray> ba, bool fast) const
@@ -2481,207 +2459,4 @@ QImage DkRawLoader::raw2Img(const LibRaw &iProcessor, cv::Mat &img) const
 }
 
 #endif
-
-// -------------------------------------------------------------------- DkTgaLoader
-namespace tga
-{
-DkTgaLoader::DkTgaLoader(QSharedPointer<QByteArray> ba)
-{
-    mBa = ba;
-}
-
-QImage DkTgaLoader::image() const
-{
-    return mImg;
-}
-
-bool DkTgaLoader::load()
-{
-    if (!mBa || mBa->isEmpty())
-        return false;
-
-    return load(mBa);
-}
-
-bool DkTgaLoader::load(QSharedPointer<QByteArray> ba)
-{
-    // this code is from: http://www.paulbourke.net/dataformats/tga/
-    // thanks!
-    Header header = {};
-
-    if (ba->size() < 18) { // the TGA header is 18 bytes
-        return false;
-    }
-
-    const uint8_t *dataC = reinterpret_cast<const uint8_t *>(ba->constData());
-    const uint8_t *const dataEnd = dataC + ba->size();
-
-    /* Display the header fields */
-    header.idlength = *dataC;
-    dataC++;
-    header.colourmaptype = *dataC;
-    dataC++;
-    header.datatypecode = *dataC;
-    dataC++;
-
-    auto *dataS = (const uint16_t *)dataC;
-
-    header.colourmaporigin = *dataS;
-    dataS++;
-    header.colourmaplength = *dataS;
-    dataS++;
-    dataC = (const uint8_t *)dataS;
-    header.colourmapdepth = *dataC;
-    dataC++;
-    dataS = (const uint16_t *)dataC;
-    header.x_origin = *dataS;
-    dataS++;
-    header.y_origin = *dataS;
-    dataS++;
-    header.width = *dataS;
-    dataS++;
-    header.height = *dataS;
-    dataS++;
-    dataC = (const uint8_t *)dataS;
-    header.bitsperpixel = *dataC;
-    dataC++;
-    header.imagedescriptor = *dataC;
-    dataC++;
-
-#ifdef _DEBUG
-    qDebug() << "TGA Header ------------------------------";
-    qDebug() << "ID length:         " << (int)header.idlength;
-    qDebug() << "Colourmap type:    " << (int)header.colourmaptype;
-    qDebug() << "Image type:        " << (int)header.datatypecode;
-    qDebug() << "Colour map offset: " << header.colourmaporigin;
-    qDebug() << "Colour map length: " << header.colourmaplength;
-    qDebug() << "Colour map depth:  " << (int)header.colourmapdepth;
-    qDebug() << "X origin:          " << header.x_origin;
-    qDebug() << "Y origin:          " << header.y_origin;
-    qDebug() << "Width:             " << header.width;
-    qDebug() << "Height:            " << header.height;
-    qDebug() << "Bits per pixel:    " << (int)header.bitsperpixel;
-    qDebug() << "Descriptor:        " << (int)header.imagedescriptor;
-#endif
-
-    /* What can we handle */
-    if (header.datatypecode != 2 && header.datatypecode != 10) {
-        qWarning() << "[TGA] Can only handle image type 2 and 10";
-        return false;
-    }
-
-    if (header.bitsperpixel != 16 && header.bitsperpixel != 24 && header.bitsperpixel != 32) {
-        qWarning() << "[TGA] Can only handle pixel depths of 16, 24, and 32";
-        return false;
-    }
-
-    if (header.colourmaptype != 0 && header.colourmaptype != 1) {
-        qWarning() << "[TGA] Can only handle colour map types of 0 and 1";
-        return false;
-    }
-
-    ///* Skip over unnecessary stuff */
-    int skipover = header.idlength;
-    skipover += header.colourmaptype * header.colourmaplength * ((header.colourmapdepth + 7) / 8);
-    if (skipover > dataEnd - dataC) {
-        qWarning() << "[TGA] file is truncated";
-        return false;
-    }
-    dataC += skipover;
-
-    /* Read the image */
-    const int bytes2read = header.bitsperpixel / 8;
-    unsigned char p[5] = {}; // one pixel: up to 4 bytes (32-bits pixel), +1 for RLE compression
-
-    if (bytes2read > 4) // we already checked bitsperpixel, but make this more obvious
-        return false;
-
-    const qint64 numPixels = static_cast<qint64>(header.width) * header.height;
-    auto pixels = std::make_unique<Pixel[]>(numPixels);
-
-    bool ok = true;
-    for (qint64 n = 0; n < numPixels;) {
-        // a packet must fit both the pixel buffer and the remaining input
-        qint64 packetPixels = 1;
-        qint64 packetBytes = bytes2read;
-        if (header.datatypecode == 10) {
-            if (dataC >= dataEnd) {
-                ok = false;
-                break;
-            }
-            packetPixels = (*dataC & 0x7f) + 1;
-            packetBytes = 1 + ((*dataC & 0x80) ? 1 : packetPixels) * bytes2read;
-        }
-        if (packetPixels > numPixels - n || packetBytes > dataEnd - dataC) {
-            ok = false;
-            break;
-        }
-
-        if (header.datatypecode == 2) { /* Uncompressed */
-            for (int bi = 0; bi < bytes2read; bi++, dataC++)
-                p[bi] = *dataC;
-
-            mergeBytes(&(pixels[n]), p, bytes2read);
-            n++;
-        } else if (header.datatypecode == 10) { /* Compressed */
-
-            for (int bi = 0; bi < bytes2read + 1; bi++, dataC++)
-                p[bi] = *dataC;
-
-            int j = p[0] & 0x7f;
-            mergeBytes(&(pixels[n]), &(p[1]), bytes2read);
-            n++;
-            if (p[0] & 0x80) { /* RLE chunk */
-                for (int i = 0; i < j; i++) {
-                    mergeBytes(&(pixels[n]), &(p[1]), bytes2read);
-                    n++;
-                }
-            } else { /* Normal chunk */
-                for (int i = 0; i < j; i++) {
-                    for (int bi = 0; bi < bytes2read; bi++, dataC++)
-                        p[bi] = *dataC;
-
-                    mergeBytes(&(pixels[n]), p, bytes2read);
-                    n++;
-                }
-            }
-        }
-    }
-
-    if (!ok) {
-        qWarning() << "[TGA] corrupt or truncated pixel data";
-        return false;
-    }
-
-    mImg = QImage((uchar *)pixels.get(), header.width, header.height, QImage::Format_ARGB32);
-    mImg = mImg.copy();
-
-    // I somehow expected the 5th bit to be 0x10 -> but Paul seems to have a 0th bit : )
-    if (!(header.imagedescriptor & 0x20))
-        mImg = DkImage::flipImage(mImg, Qt::Vertical);
-
-    return true;
-}
-
-void DkTgaLoader::mergeBytes(Pixel *pixel, unsigned char *p, int bytes) const
-{
-    if (bytes == 4) {
-        pixel->r = p[0];
-        pixel->g = p[1];
-        pixel->b = p[2];
-        pixel->a = p[3];
-    } else if (bytes == 3) {
-        pixel->r = p[0];
-        pixel->g = p[1];
-        pixel->b = p[2];
-        pixel->a = 255;
-    } else if (bytes == 2) {
-        pixel->r = (p[0] & 0x1f) << 3;
-        pixel->g = ((p[1] & 0x03) << 6) | ((p[0] & 0xe0) >> 2);
-        pixel->b = (p[1] & 0x7c) << 1;
-        pixel->a = 255; // (p[1] & 0x80);
-    }
-}
-}
-
 }
