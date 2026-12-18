@@ -1338,6 +1338,7 @@ void DkNoMacs::find()
 
     auto *searchDialog = new DkSearchDialog(this);
     if (filterMode) {
+        filterAction->setChecked(false); // if dialog is cancelled, do not leave toggled on
         searchDialog->setMode(DkSearchDialog::Mode::filter);
     }
 
