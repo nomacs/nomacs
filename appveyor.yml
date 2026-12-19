@@ -1,4 +1,4 @@
-version: 3.22.5.{build}
+version: 3.22.6.{build}
 image: Visual Studio 2022
 configuration: Release
 skip_commits:
