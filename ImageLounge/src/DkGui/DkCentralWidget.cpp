@@ -75,13 +75,14 @@ DkTabInfo::DkTabInfo(const QSharedPointer<DkImageContainerT> imgC, int idx, QObj
     : QObject(parent)
 {
     mImageLoader = QSharedPointer<DkImageLoader>(new DkImageLoader());
+    deactivate();
 
-    if (!imgC)
-        deactivate();
-    mImageLoader->setCurrentImage(imgC);
-
-    if (imgC)
+    if (imgC) {
+        mAvailableForNewImage = false;
         mTabMode = tab_single_image;
+        mImageLoader->setCurrentImage(imgC);
+    }
+
     mTabIdx = idx;
 }
 
@@ -264,6 +265,7 @@ bool DkTabInfo::useForNewImageTab() const
     case tab_empty:
         return true;
     case tab_single_image:
+        return mAvailableForNewImage;
     case tab_thumb_preview:
     case tab_batch:
     case tab_end:
@@ -785,6 +787,9 @@ bool DkCentralWidget::removeTab(int tabIdx)
         qApp->quit();
         return true;
     } else {
+        // since all images/tabs closed, viewport should behave like a new instance
+        getViewPort()->clear();
+
         // make sure we have at least one tab
         addTab(DkTabInfo::tab_recent_files);
     }
@@ -1232,6 +1237,7 @@ QRegion DkCentralWidget::getFramelessMask() const
     }
 
     switch (tabInfo->getMode()) {
+    case nmc::DkTabInfo::tab_empty:
     case nmc::DkTabInfo::tab_single_image: {
         DkViewPort *viewport = getViewPort();
         if (viewport && viewport->isVisible()) {
@@ -1252,9 +1258,6 @@ QRegion DkCentralWidget::getFramelessMask() const
         }
         break;
     }
-    case nmc::DkTabInfo::tab_empty: {
-        // nothing here
-    } break;
     case nmc::DkTabInfo::tab_preferences:
     case nmc::DkTabInfo::tab_batch:
     case nmc::DkTabInfo::tab_end: {
@@ -1507,6 +1510,9 @@ void DkCentralWidget::load(const QString &path)
         loader->setCurrentImage(img);
         showViewPort();
     }
+
+    // prevent tab from being reused for "new tab" even if it has no loaded content anymore
+    tab->setUnavailable();
 
     // must update tab text/icon here in case loading fails
     updateTab(tab);

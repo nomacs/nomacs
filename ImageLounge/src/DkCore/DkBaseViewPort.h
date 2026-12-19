@@ -68,6 +68,9 @@ public:
         mForceFastRendering = fastRendering;
     };
 
+    // reset zoom/pan to initial values
+    virtual void clear();
+
     // world to viewport/widget transform
     QTransform getWorldMatrix() const
     {
@@ -256,14 +259,15 @@ protected:
         bool recenter = false;
     };
 
+    virtual void controlImagePosition();
+    virtual void centerImage();
+
 private:
     void zoomLeveled(double factor = 0.5, const QPointF &center = QPointF(-1, -1));
     [[nodiscard]] virtual ZoomPos calcZoomCenter(const QPointF &center, double factor) const;
 
     bool gestureEvent(QGestureEvent *event);
 
-    virtual void controlImagePosition();
-    virtual void centerImage();
     void changeCursor();
     void zoomToPoint(double factor, const QPointF &pos);
 
@@ -289,6 +293,9 @@ private:
 
     // controls whether we cannot pan outside an image
     bool mZeroPanControl = false;
+
+    // if true setSceneRect() is on the stack
+    bool mSettingSceneRect = false;
 
     static constexpr qreal sPanFraction = 0.02;
 };
