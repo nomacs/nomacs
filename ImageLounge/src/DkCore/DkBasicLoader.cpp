@@ -43,6 +43,7 @@
 #include <QNetworkProxyFactory>
 #include <QNetworkReply>
 #include <QObject>
+#include <QPluginLoader>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QtConcurrentRun>
@@ -285,6 +286,7 @@ bool DkBasicLoader::loadGeneral(const QString &filePath, QSharedPointer<QByteArr
     //
     // - RAW must precede TIFF (most RAW formats use TIFF container)
     // - Qt should get first attempt as it is more actively maintained (in case of future CVEs etc)
+    // - kimg_tga before Qt to prevent Qt tga from overriding it, which has poor format support
     // - tiff after Qt as that also has support
     // - roh/vec go last since they are rarely used, I can't source a test file for either
     //
@@ -316,6 +318,10 @@ bool DkBasicLoader::loadGeneral(const QString &filePath, QSharedPointer<QByteArr
             loader = "raw";
     }
 #endif
+    if (loader.isNull() && suffix == "tga") {
+        if (loadTGA_KImageFormats(mFile, img, ba))
+            loader = "kimg_tga";
+    }
 
     // Qt loader (by file extension match or by content (no suffix))
     // - if the suffix has no match in Qt, this will fail
@@ -613,6 +619,49 @@ bool DkBasicLoader::loadROH(const QString &filePath, QImage &img, QSharedPointer
     img = img.copy(); // buffPtr is not owned pointer
 
     return true;
+}
+
+bool DkBasicLoader::loadTGA_KImageFormats(const QString &filePath, QImage &img, QSharedPointer<QByteArray> ba)
+{
+    static auto *plugin = []() -> QImageIOPlugin * {
+        const QStringList pluginPaths = QCoreApplication::libraryPaths();
+        for (const QString &pluginPath : pluginPaths) {
+            auto *loader = new QPluginLoader(pluginPath + "/imageformats/kimg_tga");
+            if (auto *p = qobject_cast<QImageIOPlugin *>(loader->instance())) {
+                return p;
+            }
+            delete loader;
+        }
+        return nullptr;
+    }();
+
+    if (!plugin) {
+        return false;
+    }
+
+    std::unique_ptr<QIODevice> device;
+    if (ba && !ba->isEmpty()) {
+        device = std::make_unique<QBuffer>(ba.get());
+    } else {
+        device = std::make_unique<QFile>(filePath);
+    }
+
+    if (!device->open(QIODevice::ReadOnly)) {
+        qWarning() << "[loadTGA] failed to  open file:" << device->errorString();
+        return false;
+    }
+
+    std::unique_ptr<QImageIOHandler> h{plugin->create(device.get(), "tga")};
+    if (!h) {
+        qWarning() << "[loadTGA] failed to create handler:" << filePath;
+        return false;
+    }
+    if (!h->canRead()) {
+        qWarning() << "[loadTGA] invalid or unsupported file:" << filePath;
+        return false;
+    }
+
+    return h->read(&img);
 }
 
 bool DkBasicLoader::loadRAW(const QString &filePath, QImage &img, QSharedPointer<QByteArray> ba, bool fast) const
