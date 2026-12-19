@@ -402,6 +402,13 @@ protected:
                  QSharedPointer<QByteArray> ba = QSharedPointer<QByteArray>()) const;
 
     /**
+     * Load TGA from <qt-plugins>/imageformats/kimg_tga.so
+     */
+    bool loadTGA_KImageFormats(const QString &filePath,
+                               QImage &img,
+                               QSharedPointer<QByteArray> ba = QSharedPointer<QByteArray>());
+
+    /**
      * LibRAW image loader
      */
     bool loadRAW(const QString &filePath,
