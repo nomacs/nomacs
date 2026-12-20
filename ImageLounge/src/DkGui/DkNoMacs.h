@@ -302,7 +302,6 @@ private:
     QTimer *mWindowMaskTimer{};
     QRegion mWindowMask{};
     bool mUseWindowMask{};
-    bool mIsWayland{};
 };
 
 class DllCoreExport DkNoMacsContrast : public DkNoMacsSync
