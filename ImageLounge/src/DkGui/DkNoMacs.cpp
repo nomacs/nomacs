@@ -2099,7 +2099,11 @@ DkNoMacsFrameless::DkNoMacsFrameless(QWidget *parent, Qt::WindowFlags flags)
     setObjectName("DkNoMacsFrameless");
     DkSettingsManager::param().app().appMode = DkSettings::mode_frameless;
 
-    setWindowFlags(Qt::FramelessWindowHint);
+    Qt::WindowFlags windowFlags = Qt::FramelessWindowHint; // disable window border/chrome
+#ifdef Q_OS_MACOS
+    windowFlags |= Qt::NoDropShadowWindowHint; // fixes shadow artifacts when dragging
+#endif
+    setWindowFlags(windowFlags);
     setAttribute(Qt::WA_TranslucentBackground, true); // request backing store with an alpha channel
 
     //
