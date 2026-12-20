@@ -3088,6 +3088,12 @@ DkRecentDirManager::DkRecentDirManager()
     }
 }
 
+bool DkRecentDirManager::isEmpty()
+{
+    const auto &global = DkSettingsManager::param().global();
+    return global.pinnedFiles.empty() && global.recentFiles.empty();
+}
+
 QList<DkRecentDir> DkRecentDirManager::genFileLists(const QStringList &filePaths, bool pinned)
 {
     QList<DkRecentDir> recentDirs; // keeps the order of dirs the same as filePaths (fixes #279)

@@ -56,6 +56,7 @@
 #include "DkSettings.h"
 #include "DkShortcuts.h"
 #include "DkThemeManager.h"
+#include "DkThumbsWidgets.h"
 #include "DkTimer.h"
 #include "DkUtils.h"
 #include "DkVersion.h"
@@ -422,7 +423,8 @@ int main(int argc, char *argv[])
     }
 
     // load recent files if there is nothing to display
-    if (!loading && !restoredTabs && nmc::DkSettingsManager::param().app().showRecentFiles) {
+    if (!loading && !restoredTabs && nmc::DkSettingsManager::param().app().showRecentFiles
+        && !nmc::DkRecentDirManager::isEmpty()) {
         cw->showRecentFiles();
     }
 
