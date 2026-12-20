@@ -285,7 +285,8 @@ DkCentralWidget::DkCentralWidget(QWidget *parent)
 
     DkActionManager &am = DkActionManager::instance();
     connect(am.action(DkActionManager::view_new_tab), &QAction::triggered, this, [this]() {
-        addTab(DkTabInfo::tab_recent_files);
+        auto tabMode = DkRecentDirManager::isEmpty() ? DkTabInfo::tab_empty : DkTabInfo::tab_recent_files;
+        addTab(tabMode);
     });
     connect(am.action(DkActionManager::view_close_tab), &QAction::triggered, this, [this]() {
         removeTab();
@@ -794,7 +795,8 @@ bool DkCentralWidget::removeTab(int tabIdx)
         getViewPort()->clear();
 
         // make sure we have at least one tab
-        addTab(DkTabInfo::tab_recent_files);
+        auto tabMode = DkRecentDirManager::isEmpty() ? DkTabInfo::tab_empty : DkTabInfo::tab_recent_files;
+        addTab(tabMode);
     }
 
     if (mTabInfos.size() <= 1) {
