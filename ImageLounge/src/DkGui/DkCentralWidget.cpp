@@ -1034,6 +1034,13 @@ void DkCentralWidget::showViewPort(bool show /* = true */)
 
 void DkCentralWidget::showRecentFiles(bool show)
 {
+    if (show && DkRecentDirManager::isEmpty()) {
+        DkActionManager::instance().action(DkActionManager::file_show_recent)->setChecked(false);
+        showViewPort();
+        getViewPort()->infoSignal(tr("There are no recent files"));
+        return;
+    }
+
     showViewPort(!show);
     if (show) {
         // create the preferences...
