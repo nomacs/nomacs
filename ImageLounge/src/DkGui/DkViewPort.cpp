@@ -2228,7 +2228,8 @@ void DkViewPortFrameless::eraseBackground(QPainter &painter) const
         painter.drawText(tmpRect, text);
     }
 
-    QString infoText = tr("Press F10 to exit Frameless view");
+    QString shortcutText = DkActionManager::instance().action(DkActionManager::view_frameless)->shortcut().toString();
+    QString infoText = tr("Press %1 to exit Frameless view").arg(shortcutText);
     QRectF tmpRect = QRectF{mStartBgRect.left() + 50.0,
                             mStartBgRect.bottom() - 40.0,
                             mStartBgRect.width() - 100.0,
