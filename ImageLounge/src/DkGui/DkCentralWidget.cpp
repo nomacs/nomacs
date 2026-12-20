@@ -628,6 +628,9 @@ DkRecentFilesWidget *DkCentralWidget::createRecentFiles()
 
     connect(rw, &DkRecentFilesWidget::loadFileSignal, this, &DkCentralWidget::load);
     connect(rw, &DkRecentFilesWidget::loadDirSignal, this, &DkCentralWidget::load);
+    connect(rw, &DkRecentFilesWidget::emptySignal, this, [this] {
+        showViewPort();
+    });
 
     return rw;
 }
