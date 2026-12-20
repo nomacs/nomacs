@@ -2103,17 +2103,16 @@ DkNoMacsFrameless::DkNoMacsFrameless(QWidget *parent, Qt::WindowFlags flags)
     setAttribute(Qt::WA_TranslucentBackground, true); // request backing store with an alpha channel
 
     //
-    // On Wayland and Xorg, click-through on frameless background is only
+    // On Wayland, Xorg, and macOS, click-through on frameless background is only
     // possible if we use setMask() since these window managers do not hit-test
-    // the backing store like Windows and macOS.
+    // the backing store like Windows.
     //
-    // On Xorg, setMask() happens immediately and masks painting and mouse
+    // On Xorg/macOS, setMask() happens immediately and masks painting and mouse
     // events. On Wayland, it only masks input events and seems to be delayed
     // until the next wl_surface.commit() which won't always happen immediately.
     //
     QString platform = qApp->platformName();
-    mIsWayland = platform == "wayland";
-    mUseWindowMask = mIsWayland || platform == "xcb";
+    mUseWindowMask = platform == "wayland" || platform == "xcb" || platform == "cocoa";
 
     // setMask() is coalesced to one time after painting finishes
     // if we try doing this at the end of paintEvent()
@@ -2123,7 +2122,7 @@ DkNoMacsFrameless::DkNoMacsFrameless(QWidget *parent, Qt::WindowFlags flags)
     mWindowMaskTimer->setSingleShot(true);
     connect(mWindowMaskTimer, &QTimer::timeout, this, [this]() {
         windowHandle()->setMask(mWindowMask);
-        if (mIsWayland) {
+        if (qApp->platformName() == "wayland") {
             // Qt bug?: sometimes setMask() doesn't commit wayland surface so mask has no effect
             // Workaround: ensure wl_surface.commit() here. update() also does this,
             // but requires another repaint
@@ -2203,10 +2202,11 @@ bool DkNoMacsFrameless::event(QEvent *event)
             // is not applied until 100ms after the last paint event.
             mWindowMaskTimer->start(100);
 
-            // On Xorg setMask() also determines the painted region, so the mask we
+            // On Xorg/macOS setMask() also determines the painted region, so the mask we
             // previously set clips the current repaint. So reset it before paint events are computed.
             // On Wayland this has no effect since setMask() only affects input events.
-            if (!mIsWayland) {
+            QString platform = qApp->platformName();
+            if (platform == "xcb" || platform == "cocoa") {
                 windowHandle()->setMask(this->rect());
             }
         }
