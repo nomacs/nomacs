@@ -465,6 +465,8 @@ public:
         return mDirs;
     }
 
+    DllCoreExport static bool isEmpty();
+
 private:
     QList<DkRecentDir> genFileLists(const QStringList &filePaths, bool pinned = false);
 
