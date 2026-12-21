@@ -705,12 +705,8 @@ void DkViewPort::setAsWallpaper()
 
 #ifdef Q_OS_WIN
 
-    // Read current windows background image path
-    QSettings appSettings("HKEY_CURRENT_USER\\Control Panel\\Desktop", QSettings::NativeFormat);
-    appSettings.setValue("Wallpaper", tmpPath);
-
-    QByteArray ba = tmpPath.toLatin1();
-    SystemParametersInfoA(SPI_SETDESKWALLPAPER, 0, (void *)ba.data(), SPIF_UPDATEINIFILE | SPIF_SENDWININICHANGE);
+    std::wstring wallpaperPath = tmpPath.toStdWString();
+    SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, wallpaperPath.data(), SPIF_UPDATEINIFILE | SPIF_SENDWININICHANGE);
 #endif
     // TODO: add functionality for unix based systems
 }
