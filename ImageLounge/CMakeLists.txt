@@ -226,6 +226,10 @@ else()
     include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/UnixBuildTarget.cmake)
 endif()
 
+if(WIN32)
+    target_link_libraries(${DLL_CORE_NAME} ole32 uuid) # desktop wallpaper COM API
+endif()
+
 # get the version stored in version.cache
 file(READ ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/utils/version.cache NOMACS_CACHED_VERSION)
 string(STRIP "${NOMACS_CACHED_VERSION}" NOMACS_CACHED_VERSION)

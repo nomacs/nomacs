@@ -47,6 +47,7 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QColorSpace>
+#include <QDir>
 #include <QDrag>
 #include <QDragLeaveEvent>
 #include <QImageReader>
@@ -66,6 +67,7 @@
 
 #ifdef Q_OS_WIN
 #include <windows.h>
+#include <shobjidl.h>
 #endif
 
 namespace nmc
@@ -685,7 +687,6 @@ void DkViewPort::saveFileWeb()
 
 void DkViewPort::setAsWallpaper()
 {
-    // based on code from: http://qtwiki.org/Set_windows_background_using_QT
     auto imgC = imageContainer();
 
     if (!imgC || !imgC->hasImage()) {
@@ -704,13 +705,17 @@ void DkViewPort::setAsWallpaper()
     }
 
 #ifdef Q_OS_WIN
-
-    // Read current windows background image path
-    QSettings appSettings("HKEY_CURRENT_USER\\Control Panel\\Desktop", QSettings::NativeFormat);
-    appSettings.setValue("Wallpaper", tmpPath);
-
-    std::wstring wallpaperPath = tmpPath.toStdWString();
-    SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, wallpaperPath.data(), SPIF_UPDATEINIFILE | SPIF_SENDWININICHANGE);
+    const auto wallpaperPath = QDir::toNativeSeparators(tmpPath).toStdWString();
+    IDesktopWallpaper *wallpaper = nullptr;
+    HRESULT result = CoCreateInstance(CLSID_DesktopWallpaper, nullptr, CLSCTX_ALL, IID_PPV_ARGS(&wallpaper));
+    if (SUCCEEDED(result)) {
+        result = wallpaper->SetWallpaper(nullptr, wallpaperPath.c_str());
+        wallpaper->Release();
+    }
+    if (FAILED(result)) {
+        qWarning() << "Could not set desktop wallpaper:" << tmpPath << Qt::hex << result;
+        QMessageBox::critical(this, tr("Error"), tr("Sorry, I could not set the desktop wallpaper."));
+    }
 #endif
     // TODO: add functionality for unix based systems
 }
