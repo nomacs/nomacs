@@ -793,6 +793,7 @@ bool DkCentralWidget::removeTab(int tabIdx)
     } else {
         // since all images/tabs closed, viewport should behave like a new instance
         getViewPort()->clear();
+        getViewPort()->deactivate();
 
         // make sure we have at least one tab
         auto tabMode = DkRecentDirManager::isEmpty() ? DkTabInfo::tab_empty : DkTabInfo::tab_recent_files;
