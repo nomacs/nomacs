@@ -434,6 +434,14 @@ void DkCentralWidget::loadSettings()
     activateTab(mTabbar->count() - 1);
 }
 
+bool DkCentralWidget::hasSavedTabs() const
+{
+    DefaultSettings settings;
+    settings.beginGroup(objectName());
+    int size = settings.beginReadArray("Tabs");
+    return size > 0;
+}
+
 DkViewPort *DkCentralWidget::getViewPort() const
 {
     Q_ASSERT(mWidgets[viewport_widget]);
