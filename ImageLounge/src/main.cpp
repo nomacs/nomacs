@@ -327,11 +327,20 @@ int main(int argc, char *argv[])
         nmc::DkCachedThumb::cleanupAsync();
     }
 
+    bool showRecentFiles = nmc::DkSettingsManager::param().app().showRecentFiles && !nmc::DkRecentDirManager::isEmpty();
+
     // initialize nomacs
     const int modeType = nmc::DkSettings::normalMode(mode);
     if (modeType == nmc::DkSettings::mode_frameless) {
         w = new nmc::DkNoMacsFrameless();
-        qDebug() << "this is the frameless nomacs...";
+        auto *tabWidget = w->getTabWidget();
+
+        // hide the frameless dialog if it will only be visible for a moment
+        bool restoringTabs = tabWidget->hasSavedTabs();
+        bool loadingFiles = parser.positionalArguments().count() > 0;
+        if ((restoringTabs || loadingFiles) || (!restoringTabs && !loadingFiles && showRecentFiles)) {
+            tabWidget->getViewPort()->hide();
+        }
     } else if (modeType == nmc::DkSettings::mode_contrast) {
         w = new nmc::DkNoMacsContrast();
         qDebug() << "this is the contrast nomacs...";
@@ -423,8 +432,7 @@ int main(int argc, char *argv[])
     }
 
     // load recent files if there is nothing to display
-    if (!loading && !restoredTabs && nmc::DkSettingsManager::param().app().showRecentFiles
-        && !nmc::DkRecentDirManager::isEmpty()) {
+    if (!loading && !restoredTabs && showRecentFiles) {
         cw->showRecentFiles();
     }
 
