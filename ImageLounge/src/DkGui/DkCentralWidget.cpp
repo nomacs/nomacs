@@ -122,6 +122,8 @@ void DkTabInfo::loadSettings(const QSettings &settings)
         mTabMode = tab_single_image;
     }
 
+    mAvailableForNewImage = false;
+
     DkFileInfo info(file);
     if (info.exists()) {
         Q_ASSERT(mImageLoader->signalsBlocked());
