@@ -32,8 +32,6 @@
 #include <QStringList>
 #include <QVector>
 
-#include "nmc_config.h"
-
 class QAction;
 class QStandardItemModel;
 class QIcon;
@@ -41,7 +39,7 @@ class QIcon;
 namespace nmc
 {
 
-class DllCoreExport DkQuickAccess : public QObject
+class DkQuickAccess : public QObject
 {
     Q_OBJECT
 
@@ -71,7 +69,7 @@ protected:
     QStringList mFilePaths;
 };
 
-class DllCoreExport DkQuickAccessEdit : public QLineEdit
+class DkQuickAccessEdit : public QLineEdit
 {
     Q_OBJECT
 
