@@ -36,3 +36,10 @@ add_nomacs_test(
     DkExplorer_test.cpp
 )
 target_link_libraries(test_explorer PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
+
+add_nomacs_test(
+    test_paste_into
+    integration
+    DkPasteInto_test.cpp
+)
+target_link_libraries(test_paste_into PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)

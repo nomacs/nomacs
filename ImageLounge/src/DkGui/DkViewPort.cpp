@@ -28,6 +28,7 @@
 #include "DkViewPort.h"
 
 #include "DkActionManager.h"
+#include "DkBasicLoader.h"
 #include "DkControlWidget.h"
 #include "DkDialog.h"
 #include "DkImageLoader.h"
@@ -169,6 +170,7 @@ DkViewPort::DkViewPort(DkThumbLoader *thumbLoader, QWidget *parent)
     connect(am.action(DkActionManager::edit_copy), &QAction::triggered, this, &DkViewPort::copyImagePath);
     connect(am.action(DkActionManager::edit_copy_buffer), &QAction::triggered, this, &DkViewPort::copyImageBuffer);
     connect(am.action(DkActionManager::edit_copy_color), &QAction::triggered, this, &DkViewPort::copyPixelColorValue);
+    connect(am.action(DkActionManager::edit_paste_into), &QAction::triggered, this, &DkViewPort::pasteInto);
 
     connect(am.action(DkActionManager::view_reset), &QAction::triggered, this, &DkViewPort::zoomToFit);
     connect(am.action(DkActionManager::view_100), &QAction::triggered, this, &DkViewPort::fullView);
@@ -1618,6 +1620,46 @@ void DkViewPort::copyImageBuffer()
     auto *mimeData = new QMimeData;
     mimeData->setImageData(img);
     QApplication::clipboard()->setMimeData(mimeData);
+}
+
+void DkViewPort::pasteInto()
+{
+    if (mController->isPasteIntoVisible()) {
+        mController->showPasteInto(false);
+        return;
+    }
+
+    if (!mController->applyPluginChanges(true))
+        return;
+
+    const QImage pasted = DkBasicLoader::loadMimeImage(QApplication::clipboard()->mimeData());
+    if (pasted.isNull()) {
+        mController->setInfo(tr("Clipboard has no image..."));
+        return;
+    }
+
+    mNextButton->hide();
+    mPrevButton->hide();
+    mController->showPasteInto(true, pasted);
+}
+
+void DkViewPort::pasteImage(const QImage &img, Qt::Edge edge)
+{
+    QSharedPointer<DkImageContainerT> imgC = imageContainer();
+    if (!imgC || !imgC->hasImage()) {
+        qWarning() << "cannot paste because there is no image loaded...";
+        return;
+    }
+
+    const bool fitSize = DkSettingsManager::param().global().pasteFitSize;
+    const QImage joined = DkImage::attachImage(getImage(), img, edge, fitSize);
+    if (joined.isNull()) {
+        mController->setInfo(tr("Sorry, I could not paste the image"));
+        return;
+    }
+
+    imgC->setImage(joined, tr("Paste Into"));
+    setEditedImage(imgC);
 }
 
 void DkViewPort::animateFade()

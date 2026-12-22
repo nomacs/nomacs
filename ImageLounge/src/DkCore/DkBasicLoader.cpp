@@ -40,6 +40,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QImageWriter>
+#include <QMimeData>
 #include <QNetworkProxyFactory>
 #include <QNetworkReply>
 #include <QObject>
@@ -202,6 +203,23 @@ bool DkBasicLoader::isOrientationMirrored(const QImageIOHandler::Transformations
         return true;
     }
     return false;
+}
+
+QImage DkBasicLoader::loadMimeImage(const QMimeData *mimeData)
+{
+    if (!mimeData) {
+        return {};
+    }
+
+    const QList<QUrl> urls = DkUtils::findUrlsInMimeData(mimeData);
+    for (const QUrl &url : urls) {
+        if (url.isLocalFile()) {
+            DkBasicLoader loader;
+            return loader.loadGeneral(url.toLocalFile()) ? loader.image() : QImage{};
+        }
+    }
+
+    return mimeData->hasImage() ? qvariant_cast<QImage>(mimeData->imageData()) : QImage{};
 }
 
 bool DkBasicLoader::loadGeneral(const QString &filePath, DkLoadOptions options)

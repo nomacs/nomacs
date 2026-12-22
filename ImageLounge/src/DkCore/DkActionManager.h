@@ -260,6 +260,7 @@ public:
         edit_copy_buffer,
         edit_copy_color,
         edit_paste,
+        edit_paste_into,
         edit_shortcuts,
         edit_preferences,
         edit_transform,
@@ -516,6 +517,7 @@ public:
     static constexpr QKeyCombination shortcut_transform = Qt::CTRL | Qt::Key_R;
     static constexpr QKeyCombination shortcut_manipulation = Qt::CTRL | Qt::SHIFT | Qt::Key_M;
     static constexpr QKeyCombination shortcut_paste = Qt::Key_Insert;
+    static constexpr QKeyCombination shortcut_paste_into = Qt::CTRL | Qt::SHIFT | Qt::Key_V;
     static constexpr QKeyCombination shortcut_delete_silent = Qt::SHIFT | Qt::Key_Delete;
     static constexpr QKeyCombination shortcut_crop = Qt::Key_C;
     static constexpr QKeyCombination shortcut_copy_buffer = Qt::CTRL | Qt::SHIFT | Qt::Key_C;

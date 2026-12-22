@@ -98,6 +98,7 @@ public:
     bool unloadImage();
     void deactivate();
     void cropImage(const DkRotatingRect &rect, const QColor &bgCol, bool cropToMetaData);
+    void pasteImage(const QImage &img, Qt::Edge edge);
 
     // image saving
     bool isEdited() const;
@@ -172,6 +173,7 @@ private:
     void copyPixelColorValue();
     void copyImageBuffer();
     void copyImagePath();
+    void pasteInto();
     QMimeData *createMimeForDrag() const;
 
     // image manipulators

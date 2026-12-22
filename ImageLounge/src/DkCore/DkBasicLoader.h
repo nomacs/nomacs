@@ -40,6 +40,7 @@
 #include "nmc_config.h"
 
 class QFile;
+class QMimeData;
 class QNetworkReply;
 class LibRaw;
 
@@ -210,6 +211,15 @@ public:
      * @return see DkMetadata::isOrientationMirrored()
      */
     static bool isOrientationMirrored(const QImageIOHandler::Transformations transform);
+
+    /**
+     * Get an image from clipboard or drag & drop data
+     *
+     * Local files have precedence over image data, since file managers may add an icon.
+     * Remote files are not downloaded.
+     * @return null image if there is none
+     */
+    static QImage loadMimeImage(const QMimeData *mimeData);
 
     /**
      * Load image from file.
