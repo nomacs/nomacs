@@ -1807,7 +1807,8 @@ void DkNoMacs::checkForUpdate(bool silent)
     // do we really need to check for update?
     if (!silent
         || (!DkSettingsManager::param().sync().updateDialogShown
-            && QDate::currentDate() > DkSettingsManager::param().sync().lastUpdateCheck
+            // check once per week (6+1) days
+            && QDate::currentDate() > DkSettingsManager::param().sync().lastUpdateCheck.addDays(6)
             && DkSettingsManager::param().sync().checkForUpdates)) {
         DkTimer dt;
 
