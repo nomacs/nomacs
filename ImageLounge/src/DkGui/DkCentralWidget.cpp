@@ -1330,10 +1330,10 @@ bool DkCentralWidget::promptUnloadTab(int idx)
 
     const auto &tabInfo = mTabInfos.at(idx);
 
-    // if user requests close on batch while processing - cancel batch
+    // if user requests close on batch while processing - ask to cancel batch
     if (tabInfo->getMode() == DkTabInfo::tab_batch) {
         auto *bw = getBatchWidget();
-        return bw ? bw->close() : true; // FIXME: this cancels batch silently (old behavior)
+        return bw ? bw->promptCancel() : true;
     }
 
     // close active plugin, which could set the edited flag
@@ -1372,6 +1372,11 @@ bool DkCentralWidget::requestClose()
         if (!promptUnloadTab(idx)) {
             return false;
         }
+    }
+
+    // the batch keeps running if its tab was switched to something else
+    if (auto *bw = getBatchWidget(); bw && !bw->promptCancel()) {
+        return false;
     }
 
     if (!mPendingJobs.empty()) {

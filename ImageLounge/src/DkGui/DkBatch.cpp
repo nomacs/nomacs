@@ -48,6 +48,7 @@
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QDropEvent>
+#include <QEventLoop>
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -58,6 +59,7 @@
 #include <QListWidget>
 #include <QMessageBox>
 #include <QMimeData>
+#include <QProgressDialog>
 #include <QRadioButton>
 #include <QStackedLayout>
 #include <QStandardItem>
@@ -2894,6 +2896,45 @@ bool DkBatchWidget::cancel()
         // mButtonWidget->playButton()->setEnabled(false);
         // stopProcessing();
         return false;
+    }
+
+    return true;
+}
+
+bool DkBatchWidget::promptCancel()
+{
+    if (!mBatchProcessing->isComputing()) {
+        return true;
+    }
+
+    // do not use DkMessageBox here, remembering "No" would make it impossible to quit
+    int answer = QMessageBox::question(this,
+                                       tr("Cancel Batch Processing?"),
+                                       tr("Batch processing is still running. Do you want to cancel it?"),
+                                       QMessageBox::Yes | QMessageBox::No,
+                                       QMessageBox::No);
+
+    if (answer != QMessageBox::Yes) {
+        return false;
+    }
+
+    // the batch could have finished while the prompt was open
+    if (!cancel()) {
+        QProgressDialog progress{this, Qt::Dialog | Qt::CustomizeWindowHint | Qt::WindowTitleHint}; // no close button
+        progress.setWindowModality(Qt::ApplicationModal);
+        progress.setWindowTitle(tr("Cancel Batch Processing"));
+        progress.setLabelText(tr("Waiting for active work to finish..."));
+        progress.setCancelButton(nullptr);
+        progress.setRange(0, 0);
+        progress.setMinimumWidth(300);
+        // block input until we are done, escape emits rejected() and closing the dialog (e.g. Alt+F4) canceled()
+        connect(&progress, &QProgressDialog::rejected, &progress, &QWidget::show);
+        connect(&progress, &QProgressDialog::canceled, &progress, &QWidget::show);
+        progress.show();
+
+        QEventLoop eventLoop;
+        connect(mBatchProcessing, &DkBatchProcessing::finished, &eventLoop, &QEventLoop::quit);
+        eventLoop.exec();
     }
 
     return true;
