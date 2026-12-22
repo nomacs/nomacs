@@ -172,8 +172,12 @@ void DkQuickAccessEdit::editConfirmed()
 {
     QString fp = text();
 
+    // an entry selected in the popup is in the line edit, but currentCompletion() is still the first match
+    const QAbstractItemModel *model = mCompleter->model();
+    const bool isEntry = !model->match(model->index(0, 0), Qt::DisplayRole, fp, 1, Qt::MatchExactly).isEmpty();
+
     // check if we can directly load what is there (this is nice to load the parent dir of a recent dir)
-    if (DkUtils::tryExists(DkFileInfo(fp)))
+    if (isEntry || DkUtils::tryExists(DkFileInfo(fp)))
         emit executeSignal(text());
     else if (!mCompleter->currentCompletion().isNull())
         emit executeSignal(mCompleter->currentCompletion());
