@@ -256,7 +256,7 @@ void DkUpdater::replyFinished(QNetworkReply *reply)
             QString msg = tr("A new version") + " (" + sl[0] + ") " + tr("is available");
             msg = msg + "<br>" + tr("Do you want to download and install it now?");
             msg = msg + "<br>" + tr("For more information see ")
-                + " <a href=\"https://nomacs.org\">https://nomacs.org</a>";
+                + "<br><a href=\"https://github.com/nomacs/nomacs/releases/latest\">https://github.com/nomacs/nomacs/releases/latest</a>";
             mNomacsSetupUrl = url;
             mSetupVersion = version;
             qDebug() << "nomacs setup url:" << mNomacsSetupUrl;
