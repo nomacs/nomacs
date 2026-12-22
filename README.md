@@ -366,3 +366,14 @@ at the Makefiles generation phase.
 - [Matrix chat room](https://matrix.to/#/#nomacs:matrix.org)
 
 [![nomacs-icon](https://nomacs.org/nomacs.svg)](https://nomacs.org)
+
+## Optional local image generator
+
+Set `NOMACS_IMAGE_GENERATOR` to an absolute path to a trusted Python 3 script before launching the application. **File → Generate image** runs the script and opens the result using the new-tab loader. The command is absent by default.
+
+The script runs with your permissions, with no image or credentials passed by the application. It must print an absolute path to one readable PNG, JPEG or WebP file beside the script, print nothing on cancellation, or exit with a nonzero status on failure. Keep any credentials and charge confirmation in the script. To test offline, put a sample.png beside this script.
+
+```python
+from pathlib import Path
+print(Path(__file__).resolve().with_name("sample.png"))
+```

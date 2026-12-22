@@ -70,6 +70,7 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QProcess>
+#include <QImageReader>
 #include <QProgressDialog>
 #include <QResizeEvent>
 #include <QScreen>
@@ -217,6 +218,65 @@ void DkNoMacs::createMenu()
     setMenuBar(mMenu);
     DkActionManager &am = DkActionManager::instance();
     mMenu->addMenu(am.fileMenu());
+    const QString generator = qEnvironmentVariable("NOMACS_IMAGE_GENERATOR");
+    if (!generator.isEmpty()) {
+        auto *generate = new QAction(tr("Generate image..."), this);
+        generate->setObjectName(QStringLiteral("generateImage"));
+        am.fileMenu()->insertAction(am.action(DkActionManager::file_open), generate);
+        auto *process = new QProcess(this);
+        process->setStandardErrorFile(QProcess::nullDevice());
+        connect(generate, &QAction::triggered, this, [this, process, generate, generator]() {
+            if (process->state() != QProcess::NotRunning)
+                return;
+            const QFileInfo script(generator);
+            if (!script.isAbsolute() || !script.isFile()) {
+                QMessageBox::warning(this, tr("Generate image"), tr("Choose an absolute path to a Python generator."));
+                return;
+            }
+            generate->setEnabled(false);
+            process->setWorkingDirectory(script.absolutePath());
+#ifdef Q_OS_WIN
+            const QString python = QStringLiteral("python");
+#else
+            const QString python = QStringLiteral("python3");
+#endif
+            process->start(python, {QStringLiteral("-I"), QStringLiteral("-X"), QStringLiteral("utf8"), generator});
+        });
+        connect(process, &QProcess::errorOccurred, this, [this, generate](QProcess::ProcessError error) {
+            if (error == QProcess::FailedToStart) {
+                generate->setEnabled(true);
+                QMessageBox::warning(this, tr("Generate image"), tr("Could not start the image generator."));
+            }
+        });
+        connect(process,
+                QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+                this,
+                [this, process, generate](int code, QProcess::ExitStatus status) {
+                    generate->setEnabled(true);
+                    const QString path = QString::fromUtf8(process->readAllStandardOutput()).trimmed();
+                    if (code != 0 || status != QProcess::NormalExit) {
+                        QMessageBox::warning(this, tr("Generate image"), tr("The image generator failed."));
+                        return;
+                    }
+                    if (path.isEmpty())
+                        return;
+                    const QFileInfo image(path);
+                    const QStringList formats = {QStringLiteral("png"),
+                                                 QStringLiteral("jpg"),
+                                                 QStringLiteral("jpeg"),
+                                                 QStringLiteral("webp")};
+                    if (!image.isAbsolute() || !image.isFile() || image.isSymLink()
+                        || image.canonicalPath() != QFileInfo(process->workingDirectory()).canonicalFilePath()
+                        || !formats.contains(image.suffix().toLower()) || !QImageReader(path).canRead()) {
+                        QMessageBox::warning(this,
+                                             tr("Generate image"),
+                                             tr("Expected a readable image beside the generator."));
+                        return;
+                    }
+                    if (auto *tabs = getTabWidget())
+                        tabs->loadUnique(path, true);
+                });
+    }
     mMenu->addMenu(am.editMenu());
     mMenu->addMenu(am.manipulatorMenu());
     mMenu->addMenu(am.viewMenu());
