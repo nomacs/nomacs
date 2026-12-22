@@ -367,13 +367,14 @@ at the Makefiles generation phase.
 
 [![nomacs-icon](https://nomacs.org/nomacs.svg)](https://nomacs.org)
 
-## Optional local image generator
+## Open an image from a custom command
 
-Set `NOMACS_IMAGE_GENERATOR` to an absolute path to a trusted Python 3 script before launching the application. **File → Generate image** runs the script and opens the result using the new-tab loader. The command is absent by default.
+Set `NOMACS_IMAGE_COMMAND` before launch to enable **File → Run image command**. For example, on macOS or Linux, use an existing local image to test the action.
 
-The script runs with your permissions, with no image or credentials passed by the application. It must print an absolute path to one readable PNG, JPEG or WebP file beside the script, print nothing on cancellation, or exit with a nonzero status on failure. Keep any credentials and charge confirmation in the script. To test offline, put a sample.png beside this script.
-
-```python
-from pathlib import Path
-print(Path(__file__).resolve().with_name("sample.png"))
+```sh
+export NOMACS_IMAGE_COMMAND='/usr/bin/printf "%s" "/absolute/path/to/sample image.png"'
 ```
+
+Use a trusted executable with an absolute path. Double-quote arguments that contain spaces. Qt splits the command directly without a shell. The program runs with your permissions and inherits your environment. The viewer passes no current file or selection. Keep secrets out of the command.
+
+A scanner, file picker or other tool can print a single absolute UTF-8 path to a readable image in any directory. The file must be a regular file, not a symlink. The viewer opens it using the new-tab loader. Exit successfully with empty stdout to cancel, or exit with a nonzero status to report failure.

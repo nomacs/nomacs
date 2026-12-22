@@ -218,59 +218,47 @@ void DkNoMacs::createMenu()
     setMenuBar(mMenu);
     DkActionManager &am = DkActionManager::instance();
     mMenu->addMenu(am.fileMenu());
-    const QString generator = qEnvironmentVariable("NOMACS_IMAGE_GENERATOR");
-    if (!generator.isEmpty()) {
-        auto *generate = new QAction(tr("Generate image..."), this);
-        generate->setObjectName(QStringLiteral("generateImage"));
-        am.fileMenu()->insertAction(am.action(DkActionManager::file_open), generate);
+    const QStringList command = QProcess::splitCommand(qEnvironmentVariable("NOMACS_IMAGE_COMMAND"));
+    if (!command.isEmpty()) {
+        auto *runCommand = new QAction(tr("Run image command..."), this);
+        runCommand->setObjectName(QStringLiteral("runImageCommand"));
+        am.fileMenu()->insertAction(am.action(DkActionManager::file_open), runCommand);
         auto *process = new QProcess(this);
         process->setStandardErrorFile(QProcess::nullDevice());
-        connect(generate, &QAction::triggered, this, [this, process, generate, generator]() {
+        connect(runCommand, &QAction::triggered, this, [this, process, runCommand, command]() {
             if (process->state() != QProcess::NotRunning)
                 return;
-            const QFileInfo script(generator);
-            if (!script.isAbsolute() || !script.isFile()) {
-                QMessageBox::warning(this, tr("Generate image"), tr("Choose an absolute path to a Python generator."));
+            QStringList arguments = command;
+            const QString program = arguments.takeFirst();
+            const QFileInfo executable(program);
+            if (!executable.isAbsolute() || !executable.isFile() || !executable.isExecutable()) {
+                QMessageBox::warning(this, tr("Image command"), tr("Choose an absolute path to an executable."));
                 return;
             }
-            generate->setEnabled(false);
-            process->setWorkingDirectory(script.absolutePath());
-#ifdef Q_OS_WIN
-            const QString python = QStringLiteral("python");
-#else
-            const QString python = QStringLiteral("python3");
-#endif
-            process->start(python, {QStringLiteral("-I"), QStringLiteral("-X"), QStringLiteral("utf8"), generator});
+            runCommand->setEnabled(false);
+            process->start(program, arguments);
         });
-        connect(process, &QProcess::errorOccurred, this, [this, generate](QProcess::ProcessError error) {
+        connect(process, &QProcess::errorOccurred, this, [this, runCommand](QProcess::ProcessError error) {
             if (error == QProcess::FailedToStart) {
-                generate->setEnabled(true);
-                QMessageBox::warning(this, tr("Generate image"), tr("Could not start the image generator."));
+                runCommand->setEnabled(true);
+                QMessageBox::warning(this, tr("Image command"), tr("Could not start the image command."));
             }
         });
         connect(process,
                 QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
                 this,
-                [this, process, generate](int code, QProcess::ExitStatus status) {
-                    generate->setEnabled(true);
+                [this, process, runCommand](int code, QProcess::ExitStatus status) {
+                    runCommand->setEnabled(true);
                     const QString path = QString::fromUtf8(process->readAllStandardOutput()).trimmed();
                     if (code != 0 || status != QProcess::NormalExit) {
-                        QMessageBox::warning(this, tr("Generate image"), tr("The image generator failed."));
+                        QMessageBox::warning(this, tr("Image command"), tr("The image command failed."));
                         return;
                     }
                     if (path.isEmpty())
                         return;
                     const QFileInfo image(path);
-                    const QStringList formats = {QStringLiteral("png"),
-                                                 QStringLiteral("jpg"),
-                                                 QStringLiteral("jpeg"),
-                                                 QStringLiteral("webp")};
-                    if (!image.isAbsolute() || !image.isFile() || image.isSymLink()
-                        || image.canonicalPath() != QFileInfo(process->workingDirectory()).canonicalFilePath()
-                        || !formats.contains(image.suffix().toLower()) || !QImageReader(path).canRead()) {
-                        QMessageBox::warning(this,
-                                             tr("Generate image"),
-                                             tr("Expected a readable image beside the generator."));
+                    if (!image.isAbsolute() || !image.isFile() || image.isSymLink() || !QImageReader(path).canRead()) {
+                        QMessageBox::warning(this, tr("Image command"), tr("Expected a readable local image file."));
                         return;
                     }
                     if (auto *tabs = getTabWidget())
