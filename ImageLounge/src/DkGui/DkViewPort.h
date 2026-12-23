@@ -182,6 +182,8 @@ private:
     void manipulatorApplied();
 
     void pauseMovie(bool paused);
+    bool confirmUnload(); // asks to save changes, returns false if the user cancels
+    void releaseImage(); // stops animation/svg and notifies the controller
     void stopMovie();
     void loadMovie();
     void loadSvg();
