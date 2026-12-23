@@ -24,7 +24,7 @@ fi
 # highly annoying auto-update behavior potentially breaking things
 export HOMEBREW_NO_AUTO_UPDATE=1
 
-KIF_VERSION="v6.29.0"
+KIF_VERSION="v6.32.0"
 
 SRC_DIR="kimageformats"
 BUILD_DIR="kimageformats/build"
@@ -32,15 +32,11 @@ BUILD_DIR="kimageformats/build"
 brew install --quiet --force-bottle libde265 openexr libavif jpeg-xl openjpeg jxrlib \
   extra-cmake-modules karchive vulkan-headers || exit 1
 
-if [ ! -d $SRC_DIR ]; then git clone https://invent.kde.org/frameworks/kimageformats.git || exit 2; fi
+if [ ! -d $SRC_DIR ]; then git clone --depth 1 -b $KIF_VERSION https://github.com/KDE/kimageformats.git || exit 2; fi
 
 (rm -rf $BUILD_DIR &&
  mkdir -p $BUILD_DIR
 ) || exit 3
-
-(cd $BUILD_DIR &&
-  git checkout $KIF_VERSION
-) || exit 4
 
 # removing HEIF as Apple/Qt provide HEIC
 # -D KIMAGEFORMATS_HEIF=ON
