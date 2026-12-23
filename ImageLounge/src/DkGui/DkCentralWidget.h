@@ -246,5 +246,6 @@ protected:
 private:
     DkThumbLoader mThumbLoader{};
     QWeakPointer<DkTabInfo> mPrevTab{};
+    void showEmpty();
 };
 }
