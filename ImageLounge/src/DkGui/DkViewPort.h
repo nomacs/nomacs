@@ -96,7 +96,7 @@ public:
     void loadFileFast(int skipIdx);
     // void loadFile(int skipIdx);
     bool unloadImage();
-    void deactivate();
+    virtual void deactivate(); // take viewport out of image-viewing mode (for empty mode, batch mode, etc)
     void cropImage(const DkRotatingRect &rect, const QColor &bgCol, bool cropToMetaData);
 
     // image saving
@@ -262,7 +262,7 @@ protected:
     void onImageLoaded(QSharedPointer<DkImageContainerT> image, bool loaded = true) override;
 
 private:
-    void clear() override;
+    void deactivate() override;
 
     QVector<QAction *> mStartActions;
     QVector<QIcon> mStartIcons;

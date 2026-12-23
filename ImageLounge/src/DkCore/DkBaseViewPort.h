@@ -68,9 +68,6 @@ public:
         mForceFastRendering = fastRendering;
     };
 
-    // reset zoom/pan to initial values
-    virtual void clear();
-
     // world to viewport/widget transform
     QTransform getWorldMatrix() const
     {
