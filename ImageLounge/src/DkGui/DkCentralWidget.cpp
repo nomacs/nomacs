@@ -1186,16 +1186,13 @@ void DkCentralWidget::switchWidget(QWidget *widget)
 
     auto &tabInfo = mTabInfos[mTabbar->currentIndex()];
 
-    if (mViewLayout->currentWidget() == widget && tabInfo->getMode() != DkTabInfo::tab_empty) {
-        updateTab(tabInfo);
-        return;
-    }
-
-    int mode = DkTabInfo::tab_single_image;
-
+    auto mode = DkTabInfo::tab_single_image;
+    auto *viewport = getViewPort();
     if (!widget) {
         mode = DkTabInfo::tab_empty;
-        widget = getViewPort();
+        widget = viewport;
+    } else if (widget == viewport) {
+        mode = getCurrentImageLoader()->hasFile() ? DkTabInfo::tab_single_image : DkTabInfo::tab_empty;
     } else if (widget == mWidgets[thumbs_widget])
         mode = DkTabInfo::tab_thumb_preview;
     else if (widget == mWidgets[recent_files_widget])

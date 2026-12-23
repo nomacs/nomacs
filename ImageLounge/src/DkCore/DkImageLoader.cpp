@@ -1514,7 +1514,7 @@ void DkImageLoader::directoryChanged(const QString &path)
  **/
 bool DkImageLoader::hasFile() const
 {
-    return mCurrentImage && mCurrentImage->exists();
+    return mCurrentImage && mCurrentImage->hasFile();
 }
 
 bool DkImageLoader::hasMovie() const
