@@ -520,6 +520,8 @@ void DkCentralWidget::currentTabChanged(int idx)
         showBatch();
         break;
     case DkTabInfo::tab_empty:
+        showEmpty();
+        break;
     case DkTabInfo::tab_end:
         updateTab(tab);
         break;
@@ -801,10 +803,6 @@ bool DkCentralWidget::removeTab(int tabIdx)
         qApp->quit();
         return true;
     } else {
-        // since all images/tabs closed, viewport should behave like a new instance
-        getViewPort()->clear();
-        getViewPort()->deactivate();
-
         // make sure we have at least one tab
         auto tabMode = DkRecentDirManager::isEmpty() ? DkTabInfo::tab_empty : DkTabInfo::tab_recent_files;
         addTab(tabMode);
@@ -1016,6 +1014,13 @@ void DkCentralWidget::showThumbView(bool show)
     }
 }
 
+void DkCentralWidget::showEmpty()
+{
+    auto *vp = getViewPort();
+    vp->deactivate();
+    switchWidget(nullptr);
+}
+
 void DkCentralWidget::showViewPort(bool show /* = true */)
 {
     DkViewPort *viewport = getViewPort();
@@ -1177,7 +1182,6 @@ void DkCentralWidget::showTabs(bool show)
 
 void DkCentralWidget::switchWidget(QWidget *widget)
 {
-    Q_ASSERT(widget);
     Q_ASSERT(!mTabInfos.empty());
 
     auto &tabInfo = mTabInfos[mTabbar->currentIndex()];
@@ -1189,7 +1193,10 @@ void DkCentralWidget::switchWidget(QWidget *widget)
 
     int mode = DkTabInfo::tab_single_image;
 
-    if (widget == mWidgets[thumbs_widget])
+    if (!widget) {
+        mode = DkTabInfo::tab_empty;
+        widget = getViewPort();
+    } else if (widget == mWidgets[thumbs_widget])
         mode = DkTabInfo::tab_thumb_preview;
     else if (widget == mWidgets[recent_files_widget])
         mode = DkTabInfo::tab_recent_files;
