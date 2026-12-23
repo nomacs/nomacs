@@ -2207,7 +2207,7 @@ void DkViewPortFrameless::eraseBackground(QPainter &painter) const
         return;
     }
 
-    painter.setWorldTransform(mImgMatrix);
+    painter.setWorldMatrixEnabled(false);
     painter.setBrush(QColor(127, 144, 144, 200));
     painter.setPen(QColor(100, 100, 100, 255));
 
@@ -2235,6 +2235,7 @@ void DkViewPortFrameless::eraseBackground(QPainter &painter) const
                             mStartBgRect.width() - 100.0,
                             20.0};
     painter.drawText(tmpRect, infoText);
+    painter.setWorldMatrixEnabled(true);
 }
 
 void DkViewPortFrameless::onLoadStarted(QSharedPointer<DkImageContainerT> image)
@@ -2292,7 +2293,7 @@ QRegion DkViewPortFrameless::getFramelessMask() const
         return mask;
     }
 
-    QRect r = mImgMatrix.mapRect(mStartBgRect).toRect();
+    QRect r = mStartBgRect.toRect();
     QPoint p = r.topLeft();
     p = this->mapTo(topLevelWidget(), p);
     QRegion bitmapMask = mBgMask;
@@ -2314,7 +2315,7 @@ void DkViewPortFrameless::mousePressEvent(QMouseEvent *event)
 void DkViewPortFrameless::mouseReleaseEvent(QMouseEvent *event)
 {
     if (mImgStorage.isEmpty()) {
-        QPointF pos = mImgMatrix.inverted().map(event->pos());
+        QPointF pos = event->pos();
 
         for (int idx = 0; idx < mStartActionsRects.size(); idx++) {
             if (mStartActionsRects[idx].contains(pos)) {
@@ -2333,9 +2334,10 @@ void DkViewPortFrameless::mouseReleaseEvent(QMouseEvent *event)
 
 void DkViewPortFrameless::mouseMoveEvent(QMouseEvent *event)
 {
-    if (mImgStorage.isEmpty()) {
-        QPointF pos = mImgMatrix.inverted().map(event->pos());
+    if (mImgStorage.isEmpty() && mDrawFramelessUI) {
+        event->accept();
 
+        QPointF pos = event->pos();
         int idx;
         for (idx = 0; idx < mStartActionsRects.size(); idx++) {
             if (mStartActionsRects[idx].contains(pos)) {
@@ -2344,9 +2346,11 @@ void DkViewPortFrameless::mouseMoveEvent(QMouseEvent *event)
             }
         }
 
-        //// TODO: change if closed hand cursor is present...
-        // if (idx == startActionsRects.size())
-        //	setCursor(Qt::OpenHandCursor);
+        if (idx == mStartActionsRects.size()) {
+            unsetCursor();
+        }
+
+        return;
     }
 
     if (DkStatusBarManager::instance().statusbar()->isVisible())
