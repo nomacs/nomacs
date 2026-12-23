@@ -58,6 +58,10 @@ public:
     QImage pixmap();
     QImage imageScaledToHeight(int height);
 
+    bool hasFile() const
+    {
+        return !filePath().isEmpty();
+    }
     bool hasImage() const;
     bool hasSvg() const;
     bool hasMovie() const;

@@ -120,6 +120,8 @@ public:
 
     void sort(SortMode mode, Qt::SortOrder order);
 
+    bool hasFile() const;
+
 signals:
     void updateSpinnerSignalDelayed(bool start = false, int timeDelayed = 700) const;
     void setPlayer(bool play) const;
@@ -227,7 +229,6 @@ protected:
     QSharedPointer<DkImageContainerT> findFile(const QString &filePath) const;
     int findFileIdx(const QString &filePath, const QVector<QSharedPointer<DkImageContainerT>> &images) const;
 
-    bool hasFile() const;
     QString fileName() const;
 
     void updateDirWatcher();
