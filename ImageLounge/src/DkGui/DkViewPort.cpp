@@ -1707,16 +1707,27 @@ void DkViewPort::setEditedImage(QSharedPointer<DkImageContainerT> img)
     mLoader->setImage(img);
 }
 
-bool DkViewPort::unloadImage()
+bool DkViewPort::confirmUnload()
 {
     if (!mController->applyPluginChanges(true)) // user wants to apply changes first
         return false;
 
-    bool success = mLoader->promptSaveBeforeUnload(); // returns false if the user cancels
-    if (!success) {
+    return mLoader->promptSaveBeforeUnload(); // returns false if the user cancels
+}
+
+bool DkViewPort::unloadImage()
+{
+    if (!confirmUnload()) {
         return false;
     }
 
+    releaseImage();
+
+    return true;
+}
+
+void DkViewPort::releaseImage()
+{
     // notify controller
     mController->updateImage({}, false);
 
@@ -1725,8 +1736,6 @@ bool DkViewPort::unloadImage()
     if (mSvg) {
         mSvg = {};
     }
-
-    return true;
 }
 
 void DkViewPort::deactivate()
@@ -1803,7 +1812,7 @@ void DkViewPort::loadNextFileFast()
 
 void DkViewPort::loadFileFast(int skipIdx)
 {
-    if (!unloadImage())
+    if (!confirmUnload())
         return;
 
     mNextSwipe = skipIdx > 0;
@@ -1817,8 +1826,9 @@ void DkViewPort::loadFileFast(int skipIdx)
         QSharedPointer<DkImageContainerT> imgC = mLoader->getSkippedImage(sIdx);
 
         if (!imgC)
-            break;
+            break; // nothing to load (e.g. end of folder), keep the current image and its animation
 
+        releaseImage();
         mLoader->setCurrentImage(imgC);
 
         if (imgC && imgC->getLoadState() != DkImageContainer::exists_not) {
