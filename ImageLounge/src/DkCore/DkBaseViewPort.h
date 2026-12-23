@@ -133,6 +133,7 @@ protected:
     void resizeEvent(QResizeEvent *event) override;
 
     virtual void zoom(double factor = 0.5, const QPointF &center = QPointF(-1, -1), bool force = false);
+    void zoomLeveled(double factor = 0.5, const QPointF &center = QPointF(-1, -1));
     bool imageInside() const;
 
     // slots
@@ -260,7 +261,6 @@ protected:
     virtual void centerImage();
 
 private:
-    void zoomLeveled(double factor = 0.5, const QPointF &center = QPointF(-1, -1));
     [[nodiscard]] virtual ZoomPos calcZoomCenter(const QPointF &center, double factor) const;
 
     bool gestureEvent(QGestureEvent *event);

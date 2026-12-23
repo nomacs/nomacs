@@ -476,9 +476,9 @@ void DkViewPort::repeatZoom()
     }
 
     if (DkSettingsManager::param().display().invertZoom ^ (btn == Qt::XButton1)) {
-        zoom(0.9, mRepeatZoomCenter);
+        zoomLeveled(0.9, mRepeatZoomCenter);
     } else {
-        zoom(1.1, mRepeatZoomCenter);
+        zoomLeveled(1.1, mRepeatZoomCenter);
     }
 }
 
@@ -1216,7 +1216,9 @@ void DkViewPort::mousePressEvent(QMouseEvent *event)
     } else if (event->buttons() == Qt::XButton1 || event->buttons() == Qt::XButton2) {
         mRepeatZoomCenter = event->pos();
         repeatZoom();
-        mRepeatZoomTimer->start();
+        if (!DkZoomConfig::instance().useLevels()) {
+            mRepeatZoomTimer->start();
+        }
     }
 
     if (DkSettingsManager::param().app().closeOnMiddleMouse && event->buttons() == Qt::MiddleButton)
@@ -1275,6 +1277,11 @@ void DkViewPort::mouseDoubleClickEvent(QMouseEvent *event)
             loadFileFast(skip);
             return;
         }
+    } else if (DkZoomConfig::instance().useLevels()
+               && (event->buttons() == Qt::XButton1 || event->buttons() == Qt::XButton2)) {
+        mRepeatZoomCenter = event->pos();
+        repeatZoom();
+        return;
     }
 
     DkBaseViewPort::mouseDoubleClickEvent(event);

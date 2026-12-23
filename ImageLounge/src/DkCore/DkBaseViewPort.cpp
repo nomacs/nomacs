@@ -450,10 +450,10 @@ void DkBaseViewPort::keyPressEvent(QKeyEvent *event)
     QKeyCombination kc = event->keyCombination();
     // we want to change the behaviour on auto-repeat - so we cannot use QShortcuts here...
     if (kc == DkActionManager::shortcut_zoom_in || kc == DkActionManager::shortcut_zoom_in_alt) {
-        zoom(event->isAutoRepeat() ? 1.1f : 1.5f);
+        zoomLeveled(event->isAutoRepeat() ? 1.1f : 1.5f);
     }
     if (kc == DkActionManager::shortcut_zoom_out || kc == DkActionManager::shortcut_zoom_out_alt) {
-        zoom(event->isAutoRepeat() ? 0.9f : 0.5f);
+        zoomLeveled(event->isAutoRepeat() ? 0.9f : 0.5f);
     }
 
     QWidget::keyPressEvent(event);
