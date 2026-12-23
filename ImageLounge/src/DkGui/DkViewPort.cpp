@@ -2248,14 +2248,14 @@ void DkViewPortFrameless::onImageLoaded(QSharedPointer<DkImageContainerT> image,
 {
     Q_UNUSED(image)
     if (!loaded && mImgStorage.isEmpty()) {
-        clear();
+        mDrawFramelessUI = true;
     }
     DkViewPort::onImageLoaded(image, loaded);
 }
 
-void DkViewPortFrameless::clear()
+void DkViewPortFrameless::deactivate()
 {
-    DkViewPort::clear();
+    DkViewPort::deactivate();
     mDrawFramelessUI = true;
 }
 
