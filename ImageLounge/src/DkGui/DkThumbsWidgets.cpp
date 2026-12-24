@@ -1268,19 +1268,25 @@ DkThumbScene::DkThumbScene(DkThumbLoader *thumbLoader, QWidget *parent /* = 0 */
 
 void DkThumbScene::updateLayout()
 {
-    if (mThumbs.empty())
+    if (mThumbs.empty()) {
+        // a null rect would make the scene as large as the hidden thumbs
+        setSceneRect(0, 0, 1, 1);
         return;
+    }
 
     QGraphicsView *view = getView();
     if (!view) {
         return;
     }
 
-    QSize pSize = view->viewport()->size();
+    // leave room for the scroll bar so the layout is the same with and without it,
+    // on both sides since the view centers the scene
+    const int margin = view->style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, view);
+    const int width = view->maximumViewportSize().width() - 2 * margin;
 
     int psz = qRound(DkSettingsManager::param().display().thumbPreviewSize / view->devicePixelRatio());
     mXOffset = 2; // qCeil(psz*0.1f);
-    mNumCols = qMax(qFloor(((float)pSize.width() - mXOffset) / (psz + mXOffset)), 1);
+    mNumCols = qMax(qFloor(((float)width - mXOffset) / (psz + mXOffset)), 1);
     mNumCols = qMin(mThumbs.size(), mNumCols);
     mNumRows = qCeil((float)mThumbs.size() / mNumCols);
 
@@ -1367,7 +1373,9 @@ void DkThumbScene::updateThumbs(QVector<QSharedPointer<DkImageContainerT>> thumb
 
     blocker.reblock();
 
-    for (auto &thumb : mThumbLabels) {
+    // only the thumbs in use, the hidden ones still have the path of an old file
+    for (int i = 0; i < mThumbs.size(); ++i) {
+        DkThumbLabel *thumb = mThumbLabels.at(i);
         const QString path = thumb->filePath();
         bool select = selected.contains(path);
         thumb->setSelected(select);
@@ -1990,6 +1998,10 @@ bool DkThumbScene::allThumbsSelected() const
 
 void DkThumbScene::viewportChanged(const QRectF &portRect)
 {
+    if (mThumbs.empty()) {
+        return; // do not load hidden thumbs
+    }
+
     // Detect the scroll direction for prefetching
     // NOTE: It will take >1 scroll to be sure user is scrolling and it wasn't a layout change
     bool scrollUp = false, scrollDown = false;
@@ -2097,7 +2109,8 @@ DkThumbsView::DkThumbsView(DkThumbScene *scene, QWidget *parent /* = 0 */)
 {
     setObjectName("DkThumbsView");
 
-    setResizeAnchor(QGraphicsView::AnchorUnderMouse);
+    // AnchorUnderMouse would scroll to an old mouse position when the scroll bar is shown
+    setResizeAnchor(QGraphicsView::AnchorViewCenter);
     setAcceptDrops(true);
 
     connect(verticalScrollBar(), &QScrollBar::valueChanged, this, [&] {
