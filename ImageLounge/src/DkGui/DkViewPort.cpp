@@ -2314,7 +2314,7 @@ void DkViewPortFrameless::mousePressEvent(QMouseEvent *event)
 
 void DkViewPortFrameless::mouseReleaseEvent(QMouseEvent *event)
 {
-    if (mImgStorage.isEmpty()) {
+    if (mImgStorage.isEmpty() && mDrawFramelessUI) {
         QPointF pos = event->pos();
 
         for (int idx = 0; idx < mStartActionsRects.size(); idx++) {
