@@ -1580,7 +1580,7 @@ void DkCentralWidget::loadToTab(const QString &path)
     }
 
     if (!useCurrentTab) {
-        addTab(DkTabInfo::tab_empty);
+        addTab(DkTabInfo::tab_single_image);
     }
 
     load(path);
