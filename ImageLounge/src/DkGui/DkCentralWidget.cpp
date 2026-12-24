@@ -125,15 +125,20 @@ void DkTabInfo::loadSettings(const QSettings &settings)
     mAvailableForNewImage = false;
 
     DkFileInfo info(file);
+    Q_ASSERT(mImageLoader->signalsBlocked());
+    mImageLoader->setFolderFilter(filter);
+    mImageLoader->sort(sortMode, sortOrder);
+    bool isFile = true;
     if (info.exists()) {
-        Q_ASSERT(mImageLoader->signalsBlocked());
-        mImageLoader->setFolderFilter(filter);
-        mImageLoader->sort(sortMode, sortOrder);
-        if (info.isFile()) {
-            mImageLoader->setCurrentImage(QSharedPointer<DkImageContainerT>(new DkImageContainerT(info)));
-        } else {
-            mImageLoader->setCurrentDir(info);
-        }
+        isFile = info.isFile();
+    } else {
+        isFile = !info.suffix().isEmpty();
+    }
+
+    if (isFile) {
+        mImageLoader->setCurrentImage(QSharedPointer<DkImageContainerT>(new DkImageContainerT(info)));
+    } else {
+        mImageLoader->setCurrentDir(info);
     }
 }
 
