@@ -2214,7 +2214,9 @@ void DkViewPortFrameless::eraseBackground(QPainter &painter) const
         return;
     }
 
+    painter.save();
     painter.setWorldMatrixEnabled(false);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.setBrush(QColor(127, 144, 144, 200));
     painter.setPen(QColor(100, 100, 100, 255));
 
@@ -2242,7 +2244,7 @@ void DkViewPortFrameless::eraseBackground(QPainter &painter) const
                             mStartBgRect.width() - 100.0,
                             20.0};
     painter.drawText(tmpRect, infoText);
-    painter.setWorldMatrixEnabled(true);
+    painter.restore();
 }
 
 void DkViewPortFrameless::onLoadStarted(QSharedPointer<DkImageContainerT> image)
