@@ -153,7 +153,7 @@ DkSplashScreen::DkSplashScreen(QWidget *parent, Qt::WindowFlags flags)
 
         "This program is licensed under<br>"
         "GNU General Public License v3<br>"
-        "&#169; 2011-2020 Markus Diem, Stefan Fiel and Florian Kleber<br>"
+        "&#169; 2011-2020 Markus Diem, Stefan Fiel, Florian Kleber<br>"
         "&#169; 2020-2026 The nomacs Developers<br><br>"
 
         "Press [ESC] to close</p>");
