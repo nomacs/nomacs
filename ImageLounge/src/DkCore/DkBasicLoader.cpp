@@ -762,7 +762,7 @@ bool DkBasicLoader::loadTIFF(const QString &filePath, QImage &img, QSharedPointe
     TIFFClose(tiff);
 
     TIFFSetWarningHandler(oldWarningHandler);
-    TIFFSetWarningHandler(oldErrorHandler);
+    TIFFSetErrorHandler(oldErrorHandler);
 
     return success;
 
@@ -1207,7 +1207,7 @@ void DkBasicLoader::indexPages(const QString &filePath, const QSharedPointer<QBy
     TIFFClose(tiff);
 
     TIFFSetWarningHandler(oldWarningHandler);
-    TIFFSetWarningHandler(oldErrorHandler);
+    TIFFSetErrorHandler(oldErrorHandler);
 #else
     Q_UNUSED(filePath)
     Q_UNUSED(ba)
@@ -1291,7 +1291,7 @@ bool DkBasicLoader::loadPageAt(int pageIdx)
     TIFFClose(tiff);
 
     TIFFSetWarningHandler(oldWarningHandler);
-    TIFFSetWarningHandler(oldErrorHandler);
+    TIFFSetErrorHandler(oldErrorHandler);
 
     setEditImage(img, tr("Original Image"));
 #else
