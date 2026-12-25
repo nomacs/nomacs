@@ -221,6 +221,7 @@ class DkThumbsSaver : public DkWidget
 
 public:
     explicit DkThumbsSaver(QWidget *parent = nullptr);
+    ~DkThumbsSaver() override;
 
     void processDir(QVector<QSharedPointer<DkImageContainerT>> images, bool forceSave);
 
