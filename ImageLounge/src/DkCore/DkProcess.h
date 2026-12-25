@@ -323,6 +323,7 @@ public:
     };
 
     explicit DkBatchProcessing(const DkBatchConfig &config = DkBatchConfig(), QWidget *parent = nullptr);
+    ~DkBatchProcessing() override;
 
     void compute();
     static bool computeItem(DkBatchProcess &item);

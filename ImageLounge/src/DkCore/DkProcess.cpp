@@ -1130,6 +1130,13 @@ DkBatchProcessing::DkBatchProcessing(const DkBatchConfig &config, QWidget *paren
     connect(&mBatchWatcher, &QFutureWatcher<void>::finished, this, &DkBatchProcessing::finished);
 }
 
+DkBatchProcessing::~DkBatchProcessing()
+{
+    mBatchWatcher.disconnect();
+    mBatchWatcher.cancel();
+    mBatchWatcher.waitForFinished();
+}
+
 void DkBatchProcessing::init()
 {
     mBatchItems.clear();
