@@ -280,35 +280,16 @@ void DkAppManager::assignIcon(QAction *app) const
     if (!file.exists())
         return;
 
-    // icon extraction should take between 2ms and 13ms
-    QPixmap appIcon;
-    QString winPath = QDir::toNativeSeparators(file.absoluteFilePath());
+    auto winPath = QDir::toNativeSeparators(file.absoluteFilePath()).toStdWString();
 
-    WCHAR *wDirName = new WCHAR[winPath.length() + 1];
+    HICON smallIcon = nullptr;
+    (void)ExtractIconExW(winPath.data(), 0, nullptr, &smallIcon, 1);
 
-    // CMakeLists.txt:
-    // if compile error that toWCharArray is not recognized:
-    // in msvc: Project Properties -> C/C++ -> Language -> Treat WChar_t as built-in type: set to No (/Zc:wchar_t-)
-    wDirName = (WCHAR *)winPath.utf16();
-    wDirName[winPath.length()] = L'\0'; // append null character
-
-    int nIcons = ExtractIconExW(wDirName, 0, NULL, NULL, 0);
-
-    if (!nIcons)
-        return;
-
-    HICON largeIcon;
-    HICON smallIcon;
-    ExtractIconExW(wDirName, 0, &largeIcon, &smallIcon, 1);
-
-    if (nIcons != 0 && smallIcon != NULL) {
-        appIcon = QPixmap::fromImage(QImage::fromHICON(smallIcon));
+    if (smallIcon) {
+        app->setIcon(QPixmap::fromImage(QImage::fromHICON(smallIcon)));
+        DestroyIcon(smallIcon);
     }
 
-    DestroyIcon(largeIcon);
-    DestroyIcon(smallIcon);
-
-    app->setIcon(appIcon);
 #else
     Q_UNUSED(app)
 #endif
