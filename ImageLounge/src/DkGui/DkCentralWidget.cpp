@@ -215,6 +215,9 @@ QIcon DkTabInfo::getIcon(const QSize &size)
 
     // TODO: better scaling that consider aspect ratio
     QImage icon = img->imageScaledToHeight(size.height());
+    if (icon.isNull()) {
+        return {};
+    }
     icon.convertToColorSpace(QColorSpace{QColorSpace::SRgb});
     return QPixmap::fromImage(icon);
 }
@@ -690,14 +693,18 @@ void DkCentralWidget::createViewPort()
 
 void DkCentralWidget::tabCloseRequested(int idx)
 {
-    if (idx < 0 && idx >= mTabInfos.size())
+    if (idx < 0 || idx >= mTabInfos.size()) {
         return;
+    }
 
     removeTab(idx);
 }
 
 void DkCentralWidget::tabMoved(int from, int to)
 {
+    if (from < 0 || from >= mTabInfos.size() || to < 0 || to >= mTabInfos.size() || from == to) {
+        return;
+    }
     QSharedPointer<DkTabInfo> tabInfo = mTabInfos.at(from);
     mTabInfos.remove(from);
     mTabInfos.insert(to, tabInfo);
@@ -766,6 +773,10 @@ bool DkCentralWidget::removeTab(int tabIdx)
 {
     if (tabIdx == -1) {
         tabIdx = mTabbar->currentIndex();
+    }
+
+    if (tabIdx < 0 || tabIdx >= mTabInfos.size()) {
+        return false;
     }
 
     if (!promptUnloadTab(tabIdx)) {
@@ -871,7 +882,7 @@ void DkCentralWidget::imageLoaded(QSharedPointer<DkImageContainerT> img)
     Q_UNUSED(img)
 
     int idx = mTabbar->currentIndex();
-    if (idx < 0) {
+    if (idx < 0 || idx >= mTabInfos.size()) {
         qWarning() << "Image loaded but no tab available";
         return;
     }
@@ -958,10 +969,12 @@ QVector<QSharedPointer<DkTabInfo>> DkCentralWidget::getTabs() const
 
 void DkCentralWidget::showThumbView(bool show)
 {
-    if (mTabInfos.empty())
+    int idx = mTabbar->currentIndex();
+    if (idx < 0 || idx >= mTabInfos.size()) {
         return;
+    }
 
-    QSharedPointer<DkTabInfo> tabInfo = mTabInfos[mTabbar->currentIndex()];
+    QSharedPointer<DkTabInfo> tabInfo = mTabInfos[idx];
 
     showViewPort(!show);
 
@@ -1020,18 +1033,21 @@ void DkCentralWidget::showViewPort(bool show /* = true */)
     if (show) {
         switchWidget(viewport);
 
-        auto tab = mTabInfos[mTabbar->currentIndex()];
+        int idx = mTabbar->currentIndex();
+        if (idx >= 0 && idx < mTabInfos.size()) {
+            auto tab = mTabInfos[idx];
 
-        viewport->setImageLoader(tab->getImageLoader());
-        viewport->show();
+            viewport->setImageLoader(tab->getImageLoader());
+            viewport->show();
 
-        auto imgC = tab->getImage();
-        if (imgC && imgC->hasImage() && !DkFileInfo{imgC->filePath()}.exists()) {
-            if (DkSettingsManager::param().global().askToSaveDeletedFiles) {
-                imgC->setEdited(true);
+            auto imgC = tab->getImage();
+            if (imgC && imgC->hasImage() && !DkFileInfo{imgC->filePath()}.exists()) {
+                if (DkSettingsManager::param().global().askToSaveDeletedFiles) {
+                    imgC->setEdited(true);
+                }
             }
+            tab->getImageLoader()->load(imgC);
         }
-        tab->getImageLoader()->load(imgC);
 
     } else {
         viewport->getController()->getFilePreview()->cancelLoading();
@@ -1176,7 +1192,12 @@ void DkCentralWidget::switchWidget(QWidget *widget)
 {
     Q_ASSERT(!mTabInfos.empty());
 
-    auto &tabInfo = mTabInfos[mTabbar->currentIndex()];
+    int curIdx = mTabbar->currentIndex();
+    if (curIdx < 0 || curIdx >= mTabInfos.size()) {
+        return;
+    }
+
+    auto &tabInfo = mTabInfos[curIdx];
 
     auto mode = DkTabInfo::tab_single_image;
     auto *viewport = getViewPort();
@@ -1324,10 +1345,12 @@ void DkCentralWidget::setInfo(const QString &msg) const
 
 QSharedPointer<DkImageContainerT> DkCentralWidget::getCurrentImage() const
 {
-    if (mTabInfos.empty())
+    int idx = mTabbar->currentIndex();
+    if (idx < 0 || idx >= mTabInfos.size()) {
         return QSharedPointer<DkImageContainerT>();
+    }
 
-    return mTabInfos[mTabbar->currentIndex()]->getImage();
+    return mTabInfos[idx]->getImage();
 }
 
 QString DkCentralWidget::getCurrentFilePath() const
@@ -1340,10 +1363,12 @@ QString DkCentralWidget::getCurrentFilePath() const
 
 QSharedPointer<DkImageLoader> DkCentralWidget::getCurrentImageLoader() const
 {
-    if (mTabInfos.empty())
+    int idx = mTabbar->currentIndex();
+    if (idx < 0 || idx >= mTabInfos.size()) {
         return QSharedPointer<DkImageLoader>();
+    }
 
-    return mTabInfos[mTabbar->currentIndex()]->getImageLoader();
+    return mTabInfos[idx]->getImageLoader();
 }
 
 bool DkCentralWidget::promptUnloadTab(int idx)
@@ -1499,12 +1524,13 @@ void DkCentralWidget::dragEnterEvent(QDragEnterEvent *event)
 
 void DkCentralWidget::load(const QString &path)
 {
-    if (mTabbar->count() <= 0) {
+    int curIdx = mTabbar->currentIndex();
+    if (curIdx < 0 || curIdx >= mTabInfos.size()) {
         qWarning() << "no tab to load into";
         return;
     }
 
-    QSharedPointer<DkTabInfo> tab = mTabInfos[mTabbar->currentIndex()];
+    QSharedPointer<DkTabInfo> tab = mTabInfos[curIdx];
     QSharedPointer<DkImageLoader> loader = tab->getImageLoader();
 
     // if we have changes to the image, always ask to save them
@@ -1567,8 +1593,9 @@ void DkCentralWidget::loadToTab(const QString &path)
 {
     // if current tab is empty or non-image just use that instead
     bool useCurrentTab = false;
-    if (mTabInfos.count() > 0) {
-        useCurrentTab = mTabInfos[mTabbar->currentIndex()]->useForNewImageTab();
+    int curIdx = mTabbar->currentIndex();
+    if (curIdx >= 0 && curIdx < mTabInfos.size()) {
+        useCurrentTab = mTabInfos[curIdx]->useForNewImageTab();
     }
 
     if (!useCurrentTab) {
