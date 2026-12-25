@@ -1444,6 +1444,12 @@ QString DkCentralWidget::getCurrentDir() const
     }
 
     if (cDir.isEmpty()) {
+        const DkFileInfo lastOpenDir{DkSettingsManager::param().global().lastOpenDir};
+        if (!lastOpenDir.path().isEmpty() && DkUtils::tryExists(lastOpenDir))
+            cDir = lastOpenDir.path();
+    }
+
+    if (cDir.isEmpty()) {
         const QStringList recentFiles = DkSettingsManager::param().global().recentFiles;
         if (!recentFiles.isEmpty()) {
             DkFileInfo dirInfo(DkFileInfo(recentFiles.first()).dirPath());

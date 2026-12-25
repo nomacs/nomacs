@@ -1071,6 +1071,7 @@ void DkSettings::setToDefaultSettings()
     global_p.loop = true;
     global_p.scanSubFolders = false;
     global_p.lastSaveDir = QString();
+    global_p.lastOpenDir = QString();
     global_p.recentFiles = QStringList();
     global_p.pinnedFiles = QStringList();
     global_p.searchHistory = QStringList();

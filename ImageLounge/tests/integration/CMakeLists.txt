@@ -36,3 +36,6 @@ add_nomacs_test(
     DkExplorer_test.cpp
 )
 target_link_libraries(test_explorer PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
+
+add_nomacs_test(test_open_directory integration DkOpenDirectory_test.cpp)
+target_link_libraries(test_open_directory PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)

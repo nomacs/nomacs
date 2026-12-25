@@ -1167,6 +1167,7 @@ void DkNoMacs::openDir()
     if (dirName.isEmpty())
         return;
 
+    DkSettingsManager::param().global().lastOpenDir = dirName;
     bool newTab = nmc::DkSettingsManager::param().app().openNewTab;
     getTabWidget()->loadUnique(dirName, newTab);
 }
@@ -1188,6 +1189,7 @@ void DkNoMacs::openFile()
     if (filePaths.isEmpty())
         return;
 
+    DkSettingsManager::param().global().lastOpenDir = DkFileInfo(filePaths.first()).dirPath();
     auto *centralWidget = getTabWidget();
     bool newTab = nmc::DkSettingsManager::param().app().openNewTab;
     for (const QString &fp : std::as_const(filePaths)) {
@@ -1217,6 +1219,7 @@ void DkNoMacs::openFileList()
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
         return;
 
+    DkSettingsManager::param().global().lastOpenDir = DkFileInfo(fileName).dirPath();
     // TODO: this should use same parse/flow as paste text feature
     while (!file.atEnd()) {
         QString filePath = file.readLine().trimmed();
