@@ -994,9 +994,13 @@ void DkNoMacs::showExplorer(bool show, bool saveSettings)
         addDockWidget(mExplorer->getDockLocationSettings(Qt::LeftDockWidgetArea), mExplorer);
 
         connect(mExplorer, &DkExplorer::openFile, getTabWidget(), [this](const QString &path) {
+            DkSettingsManager::param().global().lastOpenDir = DkFileInfo(path).dirPath();
             getTabWidget()->load(path);
         });
-        connect(mExplorer, &DkExplorer::openDir, getTabWidget(), &DkCentralWidget::load);
+        connect(mExplorer, &DkExplorer::openDir, getTabWidget(), [this](const QString &path) {
+            DkSettingsManager::param().global().lastOpenDir = path;
+            getTabWidget()->load(path);
+        });
         connect(getTabWidget(), &DkCentralWidget::imageUpdatedSignal, mExplorer, &DkExplorer::setCurrentImage);
         connect(getTabWidget(), &DkCentralWidget::thumbViewLoadedSignal, mExplorer, &DkExplorer::setCurrentPath);
     }
