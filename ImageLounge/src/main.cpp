@@ -66,13 +66,8 @@
 #include <shlobj.h>
 #endif
 
-#ifdef _MSC_BUILD
-int main(int argc, wchar_t *argv[])
-{
-#else
 int main(int argc, char *argv[])
 {
-#endif
     nmc::DkLocalIPC::initialize();
 
     QCoreApplication::setOrganizationName("nomacs");
@@ -83,7 +78,7 @@ int main(int argc, char *argv[])
     QApplication::setAttribute(Qt::AA_DontShowIconsInMenus, true);
 #endif
 
-    QApplication app(argc, (char **)argv);
+    QApplication app(argc, argv);
 
 #ifdef Q_OS_LINUX
     app.setDesktopFileName("org.nomacs.ImageLounge");
