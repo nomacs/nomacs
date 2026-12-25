@@ -4,6 +4,8 @@
 #include "DkTimer.h"
 #include "DkUtils.h"
 
+#include <atomic>
+
 #include <QBuffer>
 #include <QByteArrayView>
 #include <QCryptographicHash>
@@ -317,7 +319,7 @@ QImage DkCachedThumb::load()
 
 void DkCachedThumb::save(const QImage &img, int loadedBinSize)
 {
-    static bool cacheDisabled = false;
+    static std::atomic<bool> cacheDisabled{false};
     static QMutex jobMutex{}, dirMutex{}, countMutex{};
     static int saveCount = 0;
     static QSet<QString> jobs{};
