@@ -284,29 +284,20 @@ void DkAppManager::assignIcon(QAction *app) const
     QPixmap appIcon;
     QString winPath = QDir::toNativeSeparators(file.absoluteFilePath());
 
-    WCHAR *wDirName = new WCHAR[winPath.length() + 1];
+    HICON largeIcon = nullptr;
+    HICON smallIcon = nullptr;
+    UINT nIcons = ExtractIconExW(reinterpret_cast<LPCWSTR>(winPath.utf16()), 0, &largeIcon, &smallIcon, 1);
 
-    // CMakeLists.txt:
-    // if compile error that toWCharArray is not recognized:
-    // in msvc: Project Properties -> C/C++ -> Language -> Treat WChar_t as built-in type: set to No (/Zc:wchar_t-)
-    wDirName = (WCHAR *)winPath.utf16();
-    wDirName[winPath.length()] = L'\0'; // append null character
-
-    int nIcons = ExtractIconExW(wDirName, 0, NULL, NULL, 0);
-
-    if (!nIcons)
-        return;
-
-    HICON largeIcon;
-    HICON smallIcon;
-    ExtractIconExW(wDirName, 0, &largeIcon, &smallIcon, 1);
-
-    if (nIcons != 0 && smallIcon != NULL) {
+    if (nIcons > 0 && smallIcon != nullptr) {
         appIcon = QPixmap::fromImage(QImage::fromHICON(smallIcon));
     }
 
-    DestroyIcon(largeIcon);
-    DestroyIcon(smallIcon);
+    if (largeIcon) {
+        DestroyIcon(largeIcon);
+    }
+    if (smallIcon) {
+        DestroyIcon(smallIcon);
+    }
 
     app->setIcon(appIcon);
 #else
