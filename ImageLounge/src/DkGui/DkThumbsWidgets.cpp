@@ -2967,12 +2967,15 @@ void DkRecentFilesWidget::updateList()
 {
     DkTimer dt;
 
-    DkRecentDirManager fm;
+    const DkRecentDirManager fm;
 
     auto *dummy = new QWidget(this);
     auto *l = new QVBoxLayout(dummy);
 
-    for (const auto &rd : fm.recentDirs()) {
+    const QList<DkRecentDir> dirs = fm.recentDirs();
+    mEmpty = dirs.empty();
+
+    for (const auto &rd : dirs) {
         auto *rf = new DkRecentDirWidget(rd, mThumbLoader, dummy);
         rf->setMaximumWidth(500);
         connect(rf, &DkRecentDirWidget::loadFileSignal, this, &DkRecentFilesWidget::loadFileSignal);
@@ -2991,6 +2994,9 @@ void DkRecentFilesWidget::updateList()
 void DkRecentFilesWidget::entryRemoved()
 {
     updateList();
+    if (mEmpty) {
+        emit emptySignal();
+    }
 }
 
 // -------------------------------------------------------------------- DkRecentDir
@@ -3086,6 +3092,12 @@ DkRecentDirManager::DkRecentDirManager()
         else
             mDirs[idx].update(recentDir);
     }
+}
+
+bool DkRecentDirManager::isEmpty()
+{
+    const auto &global = DkSettingsManager::param().global();
+    return global.pinnedFiles.empty() && global.recentFiles.empty();
 }
 
 QList<DkRecentDir> DkRecentDirManager::genFileLists(const QStringList &filePaths, bool pinned)

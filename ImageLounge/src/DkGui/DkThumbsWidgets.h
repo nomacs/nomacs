@@ -465,6 +465,8 @@ public:
         return mDirs;
     }
 
+    DllCoreExport static bool isEmpty();
+
 private:
     QList<DkRecentDir> genFileLists(const QStringList &filePaths, bool pinned = false);
 
@@ -551,6 +553,7 @@ public:
 signals:
     void loadFileSignal(const QString &filePath, bool newTab);
     void loadDirSignal(const QString &filePath);
+    void emptySignal();
 
 public slots:
     void entryRemoved();
@@ -565,6 +568,6 @@ protected:
 private:
     QAction *mAction = nullptr;
     DkThumbLoader *mThumbLoader;
+    bool mEmpty{true};
 };
-
 }

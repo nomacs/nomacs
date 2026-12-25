@@ -30,6 +30,7 @@
 #include "DkActionManager.h"
 #include "DkFileInfo.h"
 #include "DkImageStorage.h"
+#include "DkShortcuts.h"
 #include "DkUtils.h"
 
 #include <QAction>
@@ -132,6 +133,13 @@ bool DkQuickAccess::execute(const QString &cmd) const
 DkQuickAccessEdit::DkQuickAccessEdit(QWidget *parent)
     : QLineEdit("", parent)
 {
+    setObjectName("DkQuickAccessEdit");
+    DkShortcutEventFilter::instance()->reserveKeys(this, //
+                                                   {Qt::Key_Escape, //
+                                                    Qt::Key_Return,
+                                                    Qt::Key_Up,
+                                                    Qt::Key_Down});
+
     QString shortcutText = DkActionManager::instance()
                                .action(DkActionManager::file_quick_launch) //
                                ->shortcut()

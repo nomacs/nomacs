@@ -2102,21 +2102,24 @@ DkNoMacsFrameless::DkNoMacsFrameless(QWidget *parent, Qt::WindowFlags flags)
     setObjectName("DkNoMacsFrameless");
     DkSettingsManager::param().app().appMode = DkSettings::mode_frameless;
 
-    setWindowFlags(Qt::FramelessWindowHint);
+    Qt::WindowFlags windowFlags = Qt::FramelessWindowHint; // disable window border/chrome
+#ifdef Q_OS_MACOS
+    windowFlags |= Qt::NoDropShadowWindowHint; // fixes shadow artifacts when dragging
+#endif
+    setWindowFlags(windowFlags);
     setAttribute(Qt::WA_TranslucentBackground, true); // request backing store with an alpha channel
 
     //
-    // On Wayland and Xorg, click-through on frameless background is only
+    // On Wayland, Xorg, and macOS, click-through on frameless background is only
     // possible if we use setMask() since these window managers do not hit-test
-    // the backing store like Windows and macOS.
+    // the backing store like Windows.
     //
-    // On Xorg, setMask() happens immediately and masks painting and mouse
+    // On Xorg/macOS, setMask() happens immediately and masks painting and mouse
     // events. On Wayland, it only masks input events and seems to be delayed
     // until the next wl_surface.commit() which won't always happen immediately.
     //
     QString platform = qApp->platformName();
-    mIsWayland = platform == "wayland";
-    mUseWindowMask = mIsWayland || platform == "xcb";
+    mUseWindowMask = platform == "wayland" || platform == "xcb" || platform == "cocoa";
 
     // setMask() is coalesced to one time after painting finishes
     // if we try doing this at the end of paintEvent()
@@ -2126,7 +2129,7 @@ DkNoMacsFrameless::DkNoMacsFrameless(QWidget *parent, Qt::WindowFlags flags)
     mWindowMaskTimer->setSingleShot(true);
     connect(mWindowMaskTimer, &QTimer::timeout, this, [this]() {
         windowHandle()->setMask(mWindowMask);
-        if (mIsWayland) {
+        if (qApp->platformName() == "wayland") {
             // Qt bug?: sometimes setMask() doesn't commit wayland surface so mask has no effect
             // Workaround: ensure wl_surface.commit() here. update() also does this,
             // but requires another repaint
@@ -2189,6 +2192,9 @@ bool DkNoMacsFrameless::event(QEvent *event)
                 QRegion windowMask = this->rect();
                 windowMask -= tabWidget->geometry(); // subtract transparent content area
                 windowMask += tabWidget->getFramelessMask(); // add region opaque for input
+                if (mQuickAccessEdit && mQuickAccessEdit->isVisible()) {
+                    windowMask += mQuickAccessEdit->geometry();
+                }
                 windowMask &= this->rect(); // clip to window
                 newMask = windowMask;
             }
@@ -2203,10 +2209,11 @@ bool DkNoMacsFrameless::event(QEvent *event)
             // is not applied until 100ms after the last paint event.
             mWindowMaskTimer->start(100);
 
-            // On Xorg setMask() also determines the painted region, so the mask we
+            // On Xorg/macOS setMask() also determines the painted region, so the mask we
             // previously set clips the current repaint. So reset it before paint events are computed.
             // On Wayland this has no effect since setMask() only affects input events.
-            if (!mIsWayland) {
+            QString platform = qApp->platformName();
+            if (platform == "xcb" || platform == "cocoa") {
                 windowHandle()->setMask(this->rect());
             }
         }
@@ -2218,12 +2225,14 @@ bool DkNoMacsFrameless::event(QEvent *event)
 void DkNoMacsFrameless::paintEvent(QPaintEvent *event)
 {
     // uncomment to debug the mask and set nomacs background to semitransparent to see it
-    // if (mUseWindowMask) {
-    //     QPainter painter(this);
-    //     for (auto &r : mWindowMask.rects()) {
-    //         painter.fillRect(r, QColor{0, 255, 0, 200});
-    //     }
-    // }
+    static bool debugMask = qEnvironmentVariableIsSet("NOMACS_DEBUG_INPUTMASK");
+    if (mUseWindowMask && debugMask) {
+        QPainter painter(this);
+        painter.save();
+        painter.setClipRegion(mWindowMask);
+        painter.fillRect(event->rect(), QColor{0, 255, 0, 200});
+        painter.restore();
+    }
 
     // paint background color behind main window docks etc
     const QRegion mask = QRegion(event->rect()).subtracted(centralWidget()->geometry());

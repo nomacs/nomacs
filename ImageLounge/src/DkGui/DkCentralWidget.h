@@ -100,10 +100,16 @@ public:
     // than create a new tab
     bool useForNewImageTab() const;
 
+    void setUnavailable()
+    {
+        mAvailableForNewImage = false;
+    }
+
 protected:
     QSharedPointer<DkImageLoader> mImageLoader;
     int mTabIdx = 0;
     enum TabMode mTabMode = tab_recent_files;
+    bool mAvailableForNewImage = true;
 };
 
 class DkViewPort;
@@ -141,6 +147,8 @@ public:
     static void tryRestart(const QStringList &args = {});
 
     QRegion getFramelessMask() const;
+    bool hasSavedTabs() const;
+
 signals:
     void imageUpdatedSignal(QSharedPointer<DkImageContainerT>) const;
     void imageHasGPSSignal(bool) const;
@@ -238,5 +246,6 @@ protected:
 private:
     DkThumbLoader mThumbLoader{};
     QWeakPointer<DkTabInfo> mPrevTab{};
+    void showEmpty();
 };
 }
