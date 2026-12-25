@@ -37,6 +37,7 @@
 #include <QImage>
 #include <QObject>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QVector2D>
 
 #include <iostream>
@@ -195,8 +196,8 @@ bool DkMetaDataT::saveMetaData(const DkFileInfo &fileInfo, bool force)
     // FIXME: zip: test if file is writable here
 
     // Open image file for WRITING, save it with modified metadata
-    QFile file(fileInfo.path());
-    if (!file.open(QFile::WriteOnly)) {
+    QSaveFile file(fileInfo.path());
+    if (!file.open(QIODevice::WriteOnly)) {
         qWarning() << "[DkMetaDataT] could not open for writing:" << fileInfo.fileName() << file.error()
                    << file.errorString();
         return false;
@@ -204,6 +205,12 @@ bool DkMetaDataT::saveMetaData(const DkFileInfo &fileInfo, bool force)
 
     if (ba->size() != file.write(ba->data(), ba->size())) {
         qWarning() << "[DkMetaDataT] write failed:" << fileInfo.fileName() << file.error() << file.errorString();
+        file.cancelWriting();
+        return false;
+    }
+
+    if (!file.commit()) {
+        qWarning() << "[DkMetaDataT] commit failed:" << fileInfo.fileName() << file.error() << file.errorString();
         return false;
     }
 
