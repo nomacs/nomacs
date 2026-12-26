@@ -708,13 +708,8 @@ void DkViewPort::setAsWallpaper()
     }
 
 #ifdef Q_OS_WIN
-
-    // Read current windows background image path
-    QSettings appSettings("HKEY_CURRENT_USER\\Control Panel\\Desktop", QSettings::NativeFormat);
-    appSettings.setValue("Wallpaper", tmpPath);
-
-    QByteArray ba = tmpPath.toLatin1();
-    SystemParametersInfoA(SPI_SETDESKWALLPAPER, 0, (void *)ba.data(), SPIF_UPDATEINIFILE | SPIF_SENDWININICHANGE);
+    auto wstr = tmpPath.toStdWString();
+    SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, (void *)wstr.data(), SPIF_UPDATEINIFILE | SPIF_SENDWININICHANGE);
 #endif
     // TODO: add functionality for unix based systems
 }
@@ -2207,7 +2202,9 @@ void DkViewPortFrameless::eraseBackground(QPainter &painter) const
         return;
     }
 
+    painter.save();
     painter.setWorldMatrixEnabled(false);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.setBrush(QColor(127, 144, 144, 200));
     painter.setPen(QColor(100, 100, 100, 255));
 
@@ -2235,7 +2232,7 @@ void DkViewPortFrameless::eraseBackground(QPainter &painter) const
                             mStartBgRect.width() - 100.0,
                             20.0};
     painter.drawText(tmpRect, infoText);
-    painter.setWorldMatrixEnabled(true);
+    painter.restore();
 }
 
 void DkViewPortFrameless::onLoadStarted(QSharedPointer<DkImageContainerT> image)
