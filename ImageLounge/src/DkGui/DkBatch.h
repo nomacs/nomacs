@@ -629,12 +629,7 @@ public:
     void setImageLoader(QSharedPointer<DkImageLoader> loader);
     void ensureVisible(const QString &path);
     bool cancel();
-
-    /**
-     * @brief if a batch is running, ask to cancel it and wait for active work to finish
-     * @return false if the batch should keep running
-     */
-    bool promptCancel();
+    bool isComputing() const;
 
 public slots:
     void toggleBatch(bool start);
