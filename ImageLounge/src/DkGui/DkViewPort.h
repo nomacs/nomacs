@@ -98,6 +98,7 @@ public:
     bool unloadImage();
     virtual void deactivate(); // take viewport out of image-viewing mode (for empty mode, batch mode, etc)
     void cropImage(const DkRotatingRect &rect, const QColor &bgCol, bool cropToMetaData);
+    void pasteImage(const QImage &img, Qt::Edge edge);
 
     // image saving
     bool isEdited() const;
@@ -175,6 +176,7 @@ private:
     void copyPixelColorValue();
     void copyImageBuffer();
     void copyImagePath();
+    void pasteInto();
     QMimeData *createMimeForDrag() const;
 
     // image manipulators

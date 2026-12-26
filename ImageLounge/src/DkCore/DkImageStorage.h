@@ -150,6 +150,18 @@ public:
     static QPixmap makeSquare(const QPixmap &pm);
     static QPixmap merge(const QVector<QImage> &imgs);
     static QImage cropToImage(const QImage &src, const DkRotatingRect &rect, const QColor &fillColor = QColor());
+
+    /**
+     * @brief place an image next to another one
+     * @param img the base image, it defines pixel format, color space and resolution of the result
+     * @param addition the image to attach, converted to the color space of the base image
+     * @param edge side of the base image where the addition is attached
+     * @param fitSize if true, proportionally resize the addition so the touching sides have the same length
+     * @return joined image, or a null image if there was invalid input or not enough memory
+     * @note If the touching sides differ in length, images are aligned to the top or left
+     *       and the uncovered area is transparent.
+     */
+    static QImage attachImage(const QImage &img, const QImage &addition, Qt::Edge edge, bool fitSize);
     static std::optional<QImage> hueSaturation(QImage &&img, float hue, float sat, float brightness);
     static std::optional<QImage> exposure(QImage &&img, double exposure, double offset, double gamma);
     static QImage bgColor(const QImage &src, const QColor &col);

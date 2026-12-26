@@ -31,6 +31,7 @@
 #include "DkMessageBox.h"
 #include "DkMetaData.h"
 #include "DkMetaDataWidgets.h"
+#include "DkPasteWidget.h"
 #include "DkPluginManager.h"
 #include "DkSettings.h"
 #include "DkThumbsWidgets.h"
@@ -55,6 +56,10 @@ DkControlWidget::DkControlWidget(DkThumbLoader *thumbLoader, DkViewPort *parent,
     // cropping
     // TODO: add lazy initialization here
     mCropWidget = new DkCropWidget(QRectF(), this);
+
+    // paste next to the image
+    mPasteWidget = new DkPasteWidget(this);
+    mPasteWidget->setViewPort(parent);
 
     // thumbnails, metadata
     mFilePreview = new DkFilePreview(thumbLoader, this, flags);
@@ -208,6 +213,7 @@ void DkControlWidget::init()
     mWidgets.resize(widget_end);
     mWidgets[hud_widget] = new QWidget(this);
     mWidgets[crop_widget] = mCropWidget;
+    mWidgets[paste_widget] = mPasteWidget;
 
     // global controller layout
     mHudLayout = new QGridLayout(mWidgets[hud_widget]);
@@ -287,6 +293,16 @@ void DkControlWidget::connectWidgets()
     connect(mCropWidget, &DkCropWidget::hideSignal, this, [this]() {
         hideCrop();
     });
+
+    // paste next to the image
+    connect(mPasteWidget, &DkPasteWidget::pasteSignal, mViewport, &DkViewPort::pasteImage);
+    connect(mPasteWidget, &DkPasteWidget::closeSignal, this, [this]() {
+        showPasteInto(false);
+    });
+    connect(mViewport, &DkViewPort::viewImageChanged, this, [this]() {
+        showPasteInto(false); // it was opened for another image
+    });
+    connect(mViewport, &DkViewPort::zoomSignal, mPasteWidget, &DkPasteWidget::updateLayout);
 
     // comment widget
     connect(mCommentWidget, &DkCommentWidget::commentSavedSignal, this, &DkControlWidget::setCommentSaved);
@@ -451,6 +467,24 @@ void DkControlWidget::showCrop(bool visible)
         connect(mCropWidget->getToolbar(), &DkCropToolBar::colorSignal, mViewport, &DkViewPort::setBackgroundBrush);
     } else
         switchWidget();
+}
+
+bool DkControlWidget::isPasteIntoVisible() const
+{
+    return mLayout->currentWidget() == mPasteWidget;
+}
+
+void DkControlWidget::showPasteInto(bool visible, const QImage &img)
+{
+    if (visible) {
+        mPasteWidget->setImages(mViewport->getImage(), img);
+        switchWidget(mPasteWidget);
+        mPasteWidget->setFocus();
+    } else if (isPasteIntoVisible()) {
+        switchWidget();
+        mPasteWidget->clearImages();
+        mViewport->setFocus();
+    }
 }
 
 void DkControlWidget::showHistogram(bool visible)

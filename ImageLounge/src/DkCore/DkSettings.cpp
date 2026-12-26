@@ -496,6 +496,7 @@ void DkSettings::load(QSettings &settings, bool defaults)
     global_p.doubleClickForFullscreen = settings.value("doubleClickForFullscreen", global_p.doubleClickForFullscreen)
                                             .toBool();
     global_p.showLogoImage = settings.value("showBgImage", global_p.showLogoImage).toBool();
+    global_p.pasteFitSize = settings.value("pasteFitSize", global_p.pasteFitSize).toBool();
 
     settings.endGroup();
     // Display Settings --------------------------------------------------------------------
@@ -810,6 +811,8 @@ void DkSettings::save(QSettings &settings, bool force)
         settings.setValue("doubleClickForFullscreen", global_p.doubleClickForFullscreen);
     if (force || global_p.showLogoImage != global_d.showLogoImage)
         settings.setValue("showBgImage", global_p.showLogoImage);
+    if (force || global_p.pasteFitSize != global_d.pasteFitSize)
+        settings.setValue("pasteFitSize", global_p.pasteFitSize);
 
     settings.endGroup();
     // Display Settings --------------------------------------------------------------------
@@ -1089,6 +1092,7 @@ void DkSettings::setToDefaultSettings()
     global_p.horZoomSkips = true;
     global_p.doubleClickForFullscreen = true;
     global_p.showLogoImage = true;
+    global_p.pasteFitSize = false;
     global_p.sessionId = QDateTime::currentSecsSinceEpoch();
     global_p.lastManipulatorId = "";
 
