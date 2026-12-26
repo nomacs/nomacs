@@ -124,6 +124,10 @@ void DkTabInfo::loadSettings(const QSettings &settings)
 
     mAvailableForNewImage = false;
 
+    if (file.isEmpty()) {
+        return; // prefs, new tab etc
+    }
+
     DkFileInfo info(file);
     Q_ASSERT(mImageLoader->signalsBlocked());
     mImageLoader->setFolderFilter(filter);
