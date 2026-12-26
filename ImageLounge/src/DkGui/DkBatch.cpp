@@ -2899,6 +2899,11 @@ bool DkBatchWidget::cancel()
     return true;
 }
 
+bool DkBatchWidget::isComputing() const
+{
+    return mBatchProcessing->isComputing();
+}
+
 void DkBatchWidget::processingFinished()
 {
     stopProcessing();

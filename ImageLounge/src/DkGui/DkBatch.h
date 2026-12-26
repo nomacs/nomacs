@@ -629,6 +629,7 @@ public:
     void setImageLoader(QSharedPointer<DkImageLoader> loader);
     void ensureVisible(const QString &path);
     bool cancel();
+    bool isComputing() const;
 
 public slots:
     void toggleBatch(bool start);

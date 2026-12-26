@@ -1352,10 +1352,26 @@ bool DkCentralWidget::promptUnloadTab(int idx)
 
     const auto &tabInfo = mTabInfos.at(idx);
 
-    // if user requests close on batch while processing - cancel batch
+    // if user requests close on batch while processing - ask to cancel batch
     if (tabInfo->getMode() == DkTabInfo::tab_batch) {
         auto *bw = getBatchWidget();
-        return bw ? bw->close() : true; // FIXME: this cancels batch silently (old behavior)
+        if (!bw || !bw->isComputing()) {
+            return true;
+        }
+
+        bool wasBlocked = mTabbar->blockSignals(false); // unblock needed for activateTab
+        activateTab(idx);
+        mTabbar->blockSignals(wasBlocked);
+
+        // do not use DkMessageBox here, with a remembered "No" closing would silently do nothing
+        int answer = QMessageBox::question(this,
+                                           tr("Cancel Batch Processing?"),
+                                           tr("Batch processing is still running. Do you want to cancel it?"),
+                                           QMessageBox::Yes | QMessageBox::No,
+                                           QMessageBox::No);
+
+        // cancel() returns false while the batch is still running, the tab must stay open until it is done
+        return answer == QMessageBox::Yes && bw->cancel();
     }
 
     // close active plugin, which could set the edited flag
