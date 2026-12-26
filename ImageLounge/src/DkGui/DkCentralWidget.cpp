@@ -690,8 +690,9 @@ void DkCentralWidget::createViewPort()
 
 void DkCentralWidget::tabCloseRequested(int idx)
 {
-    if (idx < 0 && idx >= mTabInfos.size())
+    if (idx < 0 || idx >= mTabInfos.size()) {
         return;
+    }
 
     removeTab(idx);
 }
