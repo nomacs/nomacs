@@ -170,20 +170,21 @@ void DkQuickAccessEdit::setModel(QStandardItemModel *model)
 
 void DkQuickAccessEdit::editConfirmed()
 {
-    QString fp = text();
+    const QString entry = text();
 
-    // an entry selected in the popup is in the line edit, but currentCompletion() is still the first match
+    // currentCompletion() does not follow the selected completion
     const QAbstractItemModel *model = mCompleter->model();
-    const bool isEntry = !model->match(model->index(0, 0), Qt::DisplayRole, fp, 1, Qt::MatchExactly).isEmpty();
+    const bool isCompletion = !model->match(model->index(0, 0), Qt::DisplayRole, entry, 1, Qt::MatchExactly).isEmpty();
 
     // check if we can directly load what is there (this is nice to load the parent dir of a recent dir)
-    if (isEntry || DkUtils::tryExists(DkFileInfo(fp)))
-        emit executeSignal(text());
-    else if (!mCompleter->currentCompletion().isNull())
+    if (isCompletion || DkUtils::tryExists(DkFileInfo(entry))) {
+        emit executeSignal(entry);
+    } else if (!mCompleter->currentCompletion().isNull()) {
         emit executeSignal(mCompleter->currentCompletion());
-    else
+    } else {
         // do something usefull if our completer has no idea anymore...
-        emit executeSignal(text());
+        emit executeSignal(entry);
+    }
 
     clearAccess();
 }
