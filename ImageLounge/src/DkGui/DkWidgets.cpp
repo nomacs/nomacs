@@ -156,6 +156,23 @@ DkThumbsSaver::DkThumbsSaver(QWidget *parent)
     mNumSaved = 0;
 }
 
+DkThumbsSaver::~DkThumbsSaver()
+{
+    mStop = true;
+    for (auto &watcher : mWatchers) {
+        if (watcher) {
+            watcher->disconnect();
+            watcher->waitForFinished();
+        }
+    }
+    mWatchers.clear();
+    if (mPd) {
+        mPd->close();
+        delete mPd;
+        mPd = nullptr;
+    }
+}
+
 void DkThumbsSaver::processDir(QVector<QSharedPointer<DkImageContainerT>> images, bool forceSave)
 {
     if (images.empty())
@@ -227,6 +244,16 @@ void DkThumbsSaver::thumbLoaded()
 void DkThumbsSaver::stopProgress()
 {
     mStop = true;
+    for (auto &watcher : mWatchers) {
+        if (watcher) {
+            watcher->cancel();
+        }
+    }
+    if (mPd) {
+        mPd->close();
+        mPd->deleteLater();
+        mPd = nullptr;
+    }
 }
 
 // DkFileSystemModel --------------------------------------------------------------------
