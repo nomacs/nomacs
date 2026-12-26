@@ -171,6 +171,10 @@ void DkQuickAccessEdit::setModel(QStandardItemModel *model)
 void DkQuickAccessEdit::editConfirmed()
 {
     const QString entry = text();
+    if (entry.isEmpty()) {
+        clearAccess();
+        return;
+    }
 
     // currentCompletion() does not follow the selected completion
     const QAbstractItemModel *model = mCompleter->model();
