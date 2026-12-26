@@ -92,6 +92,13 @@
 #include <sys/sysinfo.h>
 #endif
 
+#ifdef Q_OS_MAC
+#include <mach/mach.h>
+#include <mach/vm_statistics.h>
+#include <sys/sysctl.h>
+#include <sys/types.h>
+#endif
+
 #ifndef WITH_OPENCV
 #include <cassert>
 #endif
@@ -136,11 +143,17 @@ double DkMemory::getTotalMemory()
 
     struct sysinfo info;
 
-    if (!sysinfo(&info))
-        mem = info.totalram;
+    if (!sysinfo(&info)) {
+        mem = static_cast<double>(info.totalram) * info.mem_unit;
+    }
 
 #elif defined Q_OS_MAC
-    // TODO: could somebody (with a mac please add the corresponding calls?
+    int mib[2] = {CTL_HW, HW_MEMSIZE};
+    int64_t memsize = 0;
+    size_t len = sizeof(memsize);
+    if (sysctl(mib, 2, &memsize, &len, nullptr, 0) == 0) {
+        mem = static_cast<double>(memsize);
+    }
 #endif
 
     // convert to MB
@@ -169,13 +182,20 @@ double DkMemory::getFreeMemory()
 
     struct sysinfo info;
 
-    if (!sysinfo(&info))
-        mem = info.freeram;
+    if (!sysinfo(&info)) {
+        mem = static_cast<double>(info.freeram) * info.mem_unit;
+    }
 
 #elif defined Q_OS_MAC
-
-    // TODO: could somebody with a mac please add the corresponding calls?
-
+    vm_size_t pageSize = 0;
+    mach_port_t machPort = mach_host_self();
+    vm_statistics64_data_t vmStats;
+    mach_msg_type_number_t count = sizeof(vmStats) / sizeof(natural_t);
+    if (host_page_size(machPort, &pageSize) == KERN_SUCCESS
+        && host_statistics64(machPort, HOST_VM_INFO64, reinterpret_cast<host_info64_t>(&vmStats), &count)
+            == KERN_SUCCESS) {
+        mem = static_cast<double>(static_cast<int64_t>(vmStats.free_count) * static_cast<int64_t>(pageSize));
+    }
 #endif
 
     // convert to MB
