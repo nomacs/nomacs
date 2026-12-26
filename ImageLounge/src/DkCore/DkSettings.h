@@ -274,6 +274,7 @@ public:
         bool scanSubFolders;
 
         QString lastSaveDir;
+        QString lastOpenDir; // session-only; not saved in recent history
         QStringList recentFiles;
         QStringList recentFolders;
         QStringList pinnedFiles;

@@ -994,9 +994,13 @@ void DkNoMacs::showExplorer(bool show, bool saveSettings)
         addDockWidget(mExplorer->getDockLocationSettings(Qt::LeftDockWidgetArea), mExplorer);
 
         connect(mExplorer, &DkExplorer::openFile, getTabWidget(), [this](const QString &path) {
+            DkSettingsManager::param().global().lastOpenDir = DkFileInfo(path).dirPath();
             getTabWidget()->load(path);
         });
-        connect(mExplorer, &DkExplorer::openDir, getTabWidget(), &DkCentralWidget::load);
+        connect(mExplorer, &DkExplorer::openDir, getTabWidget(), [this](const QString &path) {
+            DkSettingsManager::param().global().lastOpenDir = path;
+            getTabWidget()->load(path);
+        });
         connect(getTabWidget(), &DkCentralWidget::imageUpdatedSignal, mExplorer, &DkExplorer::setCurrentImage);
         connect(getTabWidget(), &DkCentralWidget::thumbViewLoadedSignal, mExplorer, &DkExplorer::setCurrentPath);
     }
@@ -1167,6 +1171,7 @@ void DkNoMacs::openDir()
     if (dirName.isEmpty())
         return;
 
+    DkSettingsManager::param().global().lastOpenDir = dirName;
     bool newTab = nmc::DkSettingsManager::param().app().openNewTab;
     getTabWidget()->loadUnique(dirName, newTab);
 }
@@ -1188,6 +1193,7 @@ void DkNoMacs::openFile()
     if (filePaths.isEmpty())
         return;
 
+    DkSettingsManager::param().global().lastOpenDir = DkFileInfo(filePaths.first()).dirPath();
     auto *centralWidget = getTabWidget();
     bool newTab = nmc::DkSettingsManager::param().app().openNewTab;
     for (const QString &fp : std::as_const(filePaths)) {
@@ -1217,6 +1223,7 @@ void DkNoMacs::openFileList()
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
         return;
 
+    DkSettingsManager::param().global().lastOpenDir = DkFileInfo(fileName).dirPath();
     // TODO: this should use same parse/flow as paste text feature
     while (!file.atEnd()) {
         QString filePath = file.readLine().trimmed();
