@@ -9,7 +9,7 @@ IF NOT EXIST zlib (
 )
 
 IF NOT EXIST libjpeg-turbo (
-  git clone --depth 1 -b 3.2.1 https://github.com/libjpeg-turbo/libjpeg-turbo.git libjpeg-turbo
+  git clone --depth 1 -b 3.2.2 https://github.com/libjpeg-turbo/libjpeg-turbo.git libjpeg-turbo
 )
 
 IF NOT EXIST openjpeg (
@@ -17,7 +17,7 @@ IF NOT EXIST openjpeg (
 )
 
 IF NOT EXIST dav1d (
-  git clone --depth 1 -b 1.5.5 https://code.videolan.org/videolan/dav1d.git dav1d 
+  git clone --depth 1 -b 1.6.0 https://code.videolan.org/videolan/dav1d.git dav1d 
 )
 
 IF NOT EXIST lcms2 (
@@ -50,7 +50,7 @@ IF NOT EXIST openexr (
 )
 
 IF NOT EXIST xz (
-  git clone --depth 1 -b v5.8.4 https://github.com/tukaani-project/xz.git xz
+  git clone --depth 1 -b v5.8.5 https://github.com/tukaani-project/xz.git xz
 )
 
 IF NOT EXIST zstd (
@@ -103,22 +103,21 @@ IF NOT EXIST libheif (
 )
 
 IF NOT EXIST extra-cmake-modules (
-  git clone --depth 1 -b v6.32.0 https://invent.kde.org/frameworks/extra-cmake-modules.git extra-cmake-modules
+  git clone --depth 1 -b v6.33.0 https://invent.kde.org/frameworks/extra-cmake-modules.git extra-cmake-modules
 )
 
 IF NOT EXIST jxrlib (
   git clone --depth 1 https://github.com/mircomir/jxrlib.git jxrlib
-  copy !patches\jxrlib-build-source.txt jxrlib\CMakeLists.txt
 )
 
 IF NOT EXIST karchive (
-  git clone --depth 1 -b v6.32.0 https://invent.kde.org/frameworks/karchive.git karchive
+  git clone --depth 1 -b v6.33.0 https://invent.kde.org/frameworks/karchive.git karchive
 )
 
 IF NOT EXIST kimageformats (
   git clone --single-branch https://invent.kde.org/frameworks/kimageformats.git kimageformats
   cd kimageformats
-  git checkout 8fcf3308e9630bb4c91a0cbb3482a9b5caa62849
+  git checkout 34e02756a5708c9bb672c222ddea965af3f8d260
   cd ..
 )
 
@@ -126,6 +125,7 @@ IF NOT EXIST qtimageformats (
   mkdir qtimageformats
   copy !patches\qtimageformats-build-source.txt qtimageformats\CMakeLists.txt
   copy !patches\qtimageformats-metainfo.yaml qtimageformats\metainfo.yaml
+  copy !patches\qtimageformats-versioninfo.rc.in qtimageformats\versioninfo.rc.in
   cd qtimageformats
   git clone --depth 1 -b 6.12 https://github.com/qt/qtimageformats.git qtimageformats
   cd ..
