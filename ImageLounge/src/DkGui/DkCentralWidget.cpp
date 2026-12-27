@@ -1473,10 +1473,7 @@ QString DkCentralWidget::getCurrentDir() const
 {
     QString cDir;
 
-    {
-        auto loader = getCurrentImageLoader();
-        Q_ASSERT(loader);
-
+    if (auto loader = getCurrentImageLoader()) {
         auto imgC = loader->getCurrentImage();
         DkFileInfo dirInfo{imgC ? imgC->fileInfo().dirPath() : loader->getDirPath()};
         if (dirInfo.exists()) {
@@ -1490,6 +1487,13 @@ QString DkCentralWidget::getCurrentDir() const
             DkFileInfo dirInfo(DkFileInfo(recentFiles.first()).dirPath());
             if (DkUtils::tryExists(dirInfo))
                 cDir = dirInfo.path();
+        }
+    }
+
+    if (cDir.isEmpty()) {
+        const DkFileInfo lastOpenDir{DkSettingsManager::param().global().lastOpenDir};
+        if (!lastOpenDir.path().isEmpty() && DkUtils::tryExists(lastOpenDir)) {
+            cDir = lastOpenDir.path();
         }
     }
 
