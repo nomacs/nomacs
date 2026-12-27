@@ -50,6 +50,11 @@ function(kimageformats_add_plugin plugin)
         endif()
     endif()
 
+    if(WIN32)
+        configure_file(versioninfo.rc.in ${CMAKE_CURRENT_BINARY_DIR}/versioninfo_${plugin}.rc @ONLY NEWLINE_STYLE WIN32)
+        target_sources(${plugin} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/versioninfo_${plugin}.rc)
+    endif()
+
     install(TARGETS ${plugin} DESTINATION ${KDE_INSTALL_QTPLUGINDIR}/imageformats)
 endfunction()
 

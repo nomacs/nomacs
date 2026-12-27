@@ -8,7 +8,7 @@ if not defined NOMACS_DEPENDENCIES (
 RMDIR /S /Q build-jxrlib
 mkdir build-jxrlib
 cd build-jxrlib
-cmake -G "NMake Makefiles" -DCMAKE_INSTALL_PREFIX=%NOMACS_DEPENDENCIES% -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF ../jxrlib
+cmake -G "NMake Makefiles" -DCMAKE_INSTALL_PREFIX=%NOMACS_DEPENDENCIES% -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DJXR_BUILD_APPS=OFF -DJXR_QUIET=OFF ../jxrlib
 
 if %ERRORLEVEL% NEQ 0 (
   echo Error configure
