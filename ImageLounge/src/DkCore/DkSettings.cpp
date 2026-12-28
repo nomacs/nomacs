@@ -1745,15 +1745,17 @@ double DkZoomConfig::nextFactor(double currentFactor, double delta) const
     if (currentFactor == 0.0)
         return 1.0;
 
+    constexpr double tolerance = 1e-6;
+
     if (delta > 1) {
         for (double l : mLevels) {
-            if (currentFactor < l) {
+            if (currentFactor * (1.0 + tolerance) < l) {
                 return l / currentFactor;
             }
         }
     } else if (delta < 1) {
         for (int idx = mLevels.size() - 1; idx >= 0; idx--) {
-            if (currentFactor > mLevels[idx]) {
+            if (currentFactor * (1.0 - tolerance) > mLevels[idx]) {
                 return mLevels[idx] / currentFactor;
             }
         }

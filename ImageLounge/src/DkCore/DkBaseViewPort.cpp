@@ -203,8 +203,8 @@ void DkBaseViewPort::zoomOut()
 
 void DkBaseViewPort::zoomLeveled(double factor, const QPointF &center)
 {
-    factor = DkZoomConfig::instance().nextFactor(zoomLevel(), factor);
-    zoom(factor, center);
+    const DkZoomConfig &config = DkZoomConfig::instance();
+    zoom(config.nextFactor(zoomLevel(), factor), center, config.useLevels());
 }
 
 void DkBaseViewPort::zoom(double factor, const QPointF &center, bool force)
