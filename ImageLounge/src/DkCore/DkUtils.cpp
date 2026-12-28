@@ -632,7 +632,8 @@ QString DkUtils::getBuildInfo()
 
     info += "\n\n";
 
-    QString memory = QString::number(int(DkMemory::getTotalMemory() / 1000)) + "GB";
+    QString memory = QString::number(int(DkMemory::getFreeMemory() / 1000)) + "/"
+        + QString::number(int(DkMemory::getTotalMemory() / 1000)) + "GB";
     info += QSysInfo::prettyProductName() + ", " + memory + "\n";
 
     // library versions (dynamic version where possible)
