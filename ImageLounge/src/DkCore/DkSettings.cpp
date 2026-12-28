@@ -207,7 +207,6 @@ void DkSettings::initFileFilters()
         app_p.saveFilters.append("Direct Draw Surface (*.dds)");
     if (qtFormats.contains("wbmp"))
         app_p.saveFilters.append("Wireless Bitmap (*.wbmp)");
-    // if (qtFormats.contains("icns"))		app_p.saveFilters.append("Apple Icon Image (*.icns)");
 
     if (qtFormats.contains("webp"))
         app_p.saveFilters.append("WebP (*.webp)");
@@ -236,11 +235,12 @@ void DkSettings::initFileFilters()
             app_p.openFilters.append("AVC-encoded image encapsulated in HEIF (*.avci)");
         }
     }
-
-#ifdef Q_OS_WIN
-    if (qtFormats.contains("ico"))
+    if (qtSaveFormats.contains("ico")) {
         app_p.saveFilters.append("Icon Files (*.ico)");
-#endif
+    }
+    if (qtSaveFormats.contains("icns")) {
+        app_p.saveFilters.append("Apple Icon Image (*.icns)");
+    }
 
     // formats we can load
     app_p.openFilters += app_p.saveFilters;
@@ -256,19 +256,12 @@ void DkSettings::initFileFilters()
         app_p.openFilters.append("Multi-Image Network Graphics (*.mng)");
     if (qtFormats.contains("cur"))
         app_p.openFilters.append("Windows Cursor Files (*.cur)");
-    if (qtFormats.contains("icns"))
-        app_p.openFilters.append("Apple Icon Image (*.icns)");
     if (qtFormats.contains("svgz"))
         app_p.openFilters.append("Scalable Vector Graphics (*.svg *.svgz)");
     if (qtFormats.contains("avifs"))
         app_p.openFilters.append("AVIF image sequence (*.avifs)");
     if (qtFormats.contains("apng"))
         app_p.openFilters.append("Animated Portable Network Graphics (*.apng)");
-
-#ifndef Q_OS_WIN
-    if (qtFormats.contains("ico"))
-        app_p.openFilters.append("Icon Files (*.ico)");
-#endif
 
 #ifdef WITH_LIBRAW
     // raw format
