@@ -235,6 +235,7 @@ private:
     // Fading stuff
     bool mAnimationBufferHasAlpha = false;
     bool mNextSwipe = true;
+    bool mIsFirstFile = true;
 };
 
 class DllCoreExport DkViewPortFrameless : public DkViewPort
