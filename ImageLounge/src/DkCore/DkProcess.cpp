@@ -967,7 +967,7 @@ static QString copyFileIntern(const DkFileInfo &inFileInfo, const DkFileInfo &ou
 
 bool DkBatchProcess::copyFile()
 {
-    if (mSaveInfo.mode() == DkSaveInfo::mode_do_not_save_output) {
+    if (mSaveInfo.mode() & DkSaveInfo::mode_do_not_save_output) {
         mLogStrings.append(
             QObject::tr("I should copy the file, but 'Do not Save' is checked - so I will do nothing..."));
         return false;
@@ -1071,7 +1071,7 @@ bool DkBatchProcess::deleteOriginalFile()
     if (mSaveInfo.inputFilePath() == mSaveInfo.outputFilePath())
         return true;
 
-    if (!mFailure && mSaveInfo.isDeleteOriginal()) {
+    if (!mFailure && mSaveInfo.isDeleteOriginal() && !(mSaveInfo.mode() & DkSaveInfo::mode_do_not_save_output)) {
         QFile oFile(mSaveInfo.inputFilePath());
 
         if (oFile.remove())
