@@ -346,7 +346,12 @@ void DkViewPort::setImage(const QImage &newImg)
     if (wasImageLoaded ^ isImageLoaded)
         mController->imagePresenceChanged(isImageLoaded);
 
-    updateImageMatrix(static_cast<DkSettings::keepZoom>(DkSettingsManager::param().display().keepZoom));
+    auto keepZoom = static_cast<DkSettings::keepZoom>(DkSettingsManager::param().display().keepZoom);
+    if (mIsFirstFile && keepZoom == DkSettings::zoom_always_keep) {
+        // prevent the first image always showing at 100%
+        keepZoom = DkSettings::zoom_never_keep;
+    }
+    updateImageMatrix(keepZoom);
     controlImagePosition();
 
     mController->getPlayer()->startTimer();
@@ -399,6 +404,10 @@ void DkViewPort::setImage(const QImage &newImg)
         DkStatusBarManager::instance().setMessage("", DkStatusBar::status_format_info);
         DkStatusBarManager::instance().setMessage("", DkStatusBar::status_dimension_info);
         DkStatusBarManager::instance().setMessage("", DkStatusBar::status_file_info);
+    }
+
+    if (mIsFirstFile && !newImg.isNull()) {
+        mIsFirstFile = false;
     }
 }
 
