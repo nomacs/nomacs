@@ -40,6 +40,8 @@
 #include <QFutureWatcher>
 #include <QtConcurrentMap>
 
+#include <filesystem>
+
 namespace nmc
 {
 
@@ -979,6 +981,22 @@ bool DkBatchProcess::copyFile()
         return false;
     }
 
+    // nothing to copy, just rename the back-up (it's the input too)
+    if (mInputIsOutput) {
+        QFile file(mSaveInfo.backupFilePath());
+
+        if (!file.rename(mSaveInfo.outputFilePath())) {
+            mLogStrings.append(QObject::tr("Ui - a lot of things went wrong. Your original file can be found here: %1")
+                                   .arg(mSaveInfo.backupFilePath()));
+            mLogStrings.append(file.errorString());
+            return false;
+        }
+
+        mLogStrings.append(
+            QObject::tr("Renaming: %1 -> %2").arg(mSaveInfo.inputFilePath()).arg(mSaveInfo.outputFilePath()));
+        return true;
+    }
+
     QSharedPointer<DkMetaDataT> md(new DkMetaDataT());
     md->readMetaData(mSaveInfo.inputFilePath());
 
@@ -1021,6 +1039,15 @@ bool DkBatchProcess::prepareDeleteExisting()
             return false;
         }
 
+        // the same file can have two paths, e.g. a.JPG and a.jpg on Windows or a link to its folder
+        const std::filesystem::path output = mSaveInfo.outputFileInfo().filesystemFilePath();
+        std::error_code error;
+        mInputIsOutput = std::filesystem::equivalent(mSaveInfo.inputFileInfo().filesystemFilePath(), output, error);
+
+        // comparing fails for long paths on Windows, and a link to the input isn't the input itself
+        const bool unsure = error || std::filesystem::is_symlink(output, error)
+            || std::filesystem::hard_link_count(output, error) > 1;
+
         QFile file(mSaveInfo.outputFilePath());
 
         if (!file.rename(mSaveInfo.backupFilePath())) {
@@ -1030,6 +1057,13 @@ bool DkBatchProcess::prepareDeleteExisting()
             mSaveInfo.clearBackupFilePath();
             return false;
         }
+
+        // it was the same file if the input is gone too
+        if (unsure) {
+            mInputIsOutput = !DkFileInfo(mSaveInfo.inputFilePath()).exists();
+        }
+
+        mInputIsLink = mSaveInfo.inputFileInfo().isSymbolicLink();
     }
 
     return true;
@@ -1068,8 +1102,10 @@ bool DkBatchProcess::deleteOrRestoreExisting()
 
 bool DkBatchProcess::deleteOriginalFile()
 {
-    if (mSaveInfo.inputFilePath() == mSaveInfo.outputFilePath())
+    // never delete the output, only a link to it
+    if ((mInputIsOutput && !mInputIsLink) || mSaveInfo.inputFilePath() == mSaveInfo.outputFilePath()) {
         return true;
+    }
 
     if (!mFailure && mSaveInfo.isDeleteOriginal()) {
         QFile oFile(mSaveInfo.inputFilePath());

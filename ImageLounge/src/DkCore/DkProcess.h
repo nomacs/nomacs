@@ -237,6 +237,8 @@ protected:
     bool updateMetaData(DkMetaDataT *md);
 
     DkSaveInfo mSaveInfo;
+    bool mInputIsOutput = false; // both paths lead to the same file
+    bool mInputIsLink = false; // the input is only a link, still there after the output was moved
     int mFailure = 0;
     bool mIsProcessed = false;
 
