@@ -461,7 +461,7 @@ public:
     static constexpr QKeyCombination shortcut_show_toolbar = Qt::CTRL | Qt::Key_B;
     static constexpr QKeyCombination shortcut_show_statusbar = Qt::CTRL | Qt::Key_I;
     static constexpr QKeyCombination shortcut_show_transfer = Qt::CTRL | Qt::Key_U;
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     static constexpr QKeyCombination shortcut_next_tab = Qt::META | Qt::Key_Tab;
     static constexpr QKeyCombination shortcut_previous_tab = Qt::META | Qt::SHIFT | Qt::Key_Tab;
     static constexpr QKeyCombination shortcut_full_screen_ff = Qt::CTRL | Qt::Key_F;

@@ -139,7 +139,7 @@ double DkMemory::getTotalMemory()
     if (!sysinfo(&info))
         mem = info.totalram;
 
-#elif defined Q_OS_MAC
+#elif defined Q_OS_MACOS
     // TODO: could somebody (with a mac please add the corresponding calls?
 #endif
 
@@ -172,7 +172,7 @@ double DkMemory::getFreeMemory()
     if (!sysinfo(&info))
         mem = info.freeram;
 
-#elif defined Q_OS_MAC
+#elif defined Q_OS_MACOS
 
     // TODO: could somebody with a mac please add the corresponding calls?
 

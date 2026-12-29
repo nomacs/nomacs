@@ -168,7 +168,7 @@ void DkUpdater::checkForUpdates()
     QUrl url("https://nomacs.github.io/version/version_win_stable");
 #elif defined Q_OS_LINUX
     QUrl url("https://nomacs.github.io/version/version_linux");
-#elif defined Q_OS_MAC
+#elif defined Q_OS_MACOS
     QUrl url("https://nomacs.github.io/version/version_mac_stable");
 #else
     QUrl url("https://nomacs.github.io/version/version");
@@ -228,7 +228,7 @@ void DkUpdater::replyFinished(QNetworkReply *reply)
     url = x64;
 #elif _WIN32
     url = x86;
-#elif defined Q_OS_MAC
+#elif defined Q_OS_MACOS
     url = mac;
 #endif
 

@@ -1329,7 +1329,7 @@ void DkPluginManager::createPluginsPath()
     // initialize plugin paths -----------------------------------------
 #if defined(Q_OS_WIN)
     QDir pluginsDir = QCoreApplication::applicationDirPath() + "/plugins";
-#elif defined(Q_OS_MAC)
+#elif defined(Q_OS_MACOS)
     // .app/Contents/PlugIns contains Qt plugins so make our own subdirectory here.
     // This dir is treated differently by macdeployqt, dylibs here are not
     // not copied into .app/Contents/Frameworks as is the usual case
