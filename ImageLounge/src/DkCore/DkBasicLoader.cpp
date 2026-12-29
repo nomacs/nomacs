@@ -1532,6 +1532,8 @@ bool DkBasicLoader::saveMetaData(const QString &filePath, QSharedPointer<QByteAr
                 }
             }
         }
+    } catch (std::exception &e) {
+        qWarning() << "[saveMetaData] exception:" << e.what();
     } catch (...) {
         qWarning() << "[saveMetaData] exception";
     }
