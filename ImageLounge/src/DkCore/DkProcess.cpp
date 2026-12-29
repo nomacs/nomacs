@@ -38,7 +38,11 @@
 #include <QDir>
 #include <QFuture>
 #include <QFutureWatcher>
+#include <QHash>
+#include <QSet>
+#include <QTemporaryFile>
 #include <QtConcurrentMap>
+#include <filesystem>
 
 namespace nmc
 {
@@ -1130,12 +1134,41 @@ DkBatchProcessing::DkBatchProcessing(const DkBatchConfig &config, QWidget *paren
     connect(&mBatchWatcher, &QFutureWatcher<void>::finished, this, &DkBatchProcessing::finished);
 }
 
-void DkBatchProcessing::init()
+static bool ignoresCase(const QString &dir)
 {
-    mBatchItems.clear();
+    QTemporaryFile probe(dir + "/.nomacs-XXXXXX");
+    if (!probe.open()) {
+        return false;
+    }
+    const QString name = QFileInfo(probe).fileName();
+    // An unnamed temporary file would make exists() check the directory itself.
+    return !name.isEmpty() && QFile::exists(dir + "/" + name.toUpper());
+}
+
+static QString fileKey(const QFileInfo &file, bool ignoreCase = false)
+{
+    std::error_code ec;
+    const auto path = std::filesystem::weakly_canonical(file.filesystemFilePath(), ec);
+    const QString key = ec ? file.absoluteFilePath() : QFileInfo(path).filePath();
+    return ignoreCase ? key.toLower() : key;
+}
+
+QString DkBatchProcessing::init()
+{
+    QVector<DkBatchProcess> items;
 
     QStringList fileList = mBatchConfig.getFileList();
+    // Keep both spellings so we only need to probe output directories.
+    QSet<QString> inputs, lowerInputs;
+    for (const QString &file : fileList) {
+        const QString path = fileKey(QFileInfo(file));
+        inputs.insert(path);
+        lowerInputs.insert(path.toLower());
+    }
 
+    QHash<QString, bool> caseInsensitive;
+    QSet<QString> outputs;
+    QString error;
     DkFileNameConverter converter(mBatchConfig.getFileNamePattern());
     for (int idx = 0; idx < fileList.size(); idx++) {
         DkSaveInfo si = mBatchConfig.saveInfo();
@@ -1152,8 +1185,49 @@ void DkBatchProcessing::init()
         DkBatchProcess cProcess(si);
         cProcess.setProcessChain(mBatchConfig.getProcessFunctions());
 
-        mBatchItems.push_back(cProcess);
+        items.push_back(cProcess);
+
+        if ((si.mode() & DkSaveInfo::mode_do_not_save_output) || !DkFileInfo(si.inputFilePath()).exists()) {
+            continue;
+        }
+
+        const QFileInfo output(outputFilePath);
+        const QString dir = fileKey(QFileInfo(output.absolutePath()));
+        if (!caseInsensitive.contains(dir)) {
+            caseInsensitive.insert(dir, ignoresCase(dir));
+        }
+        const bool ignoreCase = caseInsensitive.value(dir);
+        const QString key = fileKey(QFileInfo(dir, output.fileName()), ignoreCase);
+        if (outputs.contains(key)) {
+            return tr("%1 would be saved twice.\nAdd a number to the filename.").arg(output.fileName());
+        }
+        outputs.insert(key);
+
+        if (!output.exists()) {
+            continue;
+        }
+
+        // Keep looking for duplicate names. A new output directory alone wouldn't fix those.
+        if (si.mode() == DkSaveInfo::mode_skip_existing) {
+            error = tr("%1 already exists.\nChoose an empty output directory.").arg(output.fileName());
+        } else if (si.inputFilePath() != outputFilePath) {
+            // An edit in place is safe, but copying or deleting through an alias can destroy the input.
+            std::error_code ec;
+            const bool same = std::filesystem::equivalent(cFileInfo.filesystemFilePath(),
+                                                          output.filesystemFilePath(),
+                                                          ec);
+            const bool other = !same && (ignoreCase ? lowerInputs : inputs).contains(key);
+            const bool copy = mBatchConfig.getProcessFunctions().isEmpty() && cFileInfo.suffix() == output.suffix();
+            if (other || (same && (copy || si.isDeleteOriginal()))) {
+                error = tr("%1 would overwrite an input file.\nChoose a different output directory.")
+                            .arg(output.fileName());
+            }
+        }
     }
+    if (error.isEmpty()) {
+        mBatchItems.swap(items);
+    }
+    return error;
 }
 
 void DkBatchConfig::saveSettings(QSettings &settings) const
@@ -1204,8 +1278,6 @@ void DkBatchConfig::loadSettings(QSettings &settings)
 
 void DkBatchProcessing::compute()
 {
-    init();
-
     qDebug() << "computing...";
 
     if (mBatchWatcher.isRunning())
@@ -1250,11 +1322,14 @@ void DkBatchProcessing::computeBatch(const QString &settingsPath, const QString 
 
     QSharedPointer<nmc::DkBatchProcessing> process(new nmc::DkBatchProcessing());
     process->setBatchConfig(bc);
-    process->compute();
-
-    process->waitForFinished(); // block
-
-    qInfo() << "batch finished with" << process->getNumFailures() << "errors in" << dt;
+    const QString error = process->init();
+    if (!error.isEmpty()) {
+        qCritical().noquote() << error;
+    } else {
+        process->compute();
+        process->waitForFinished(); // block
+        qInfo() << "batch finished with" << process->getNumFailures() << "errors in" << dt;
+    }
 
     if (!logPath.isEmpty()) {
         QFileInfo fi(logPath);
@@ -1265,7 +1340,7 @@ void DkBatchProcessing::computeBatch(const QString &settingsPath, const QString 
         if (!file.open(QIODevice::WriteOnly))
             qWarning() << "Sorry, I could not write to" << logPath;
         else {
-            QStringList log = process->getLog();
+            const QStringList log = error.isEmpty() ? process->getLog() : QStringList{error};
             QTextStream s(&file);
             for (const QString &line : log)
                 s << line << '\n';

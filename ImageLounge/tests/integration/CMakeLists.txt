@@ -31,6 +31,13 @@ add_nomacs_test(
 target_link_libraries(test_viewport_navigation PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
 
 add_nomacs_test(
+    test_batch_process
+    integration
+    DkBatchProcess_test.cpp
+)
+target_link_libraries(test_batch_process PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
+
+add_nomacs_test(
     test_explorer
     integration
     DkExplorer_test.cpp
