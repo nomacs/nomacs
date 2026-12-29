@@ -1378,6 +1378,29 @@ bool DkBasicLoader::save(const QString &filePath,
 
     QImage sImg = img;
 
+    if (suffix == "jpg" || suffix == "jpeg" || suffix == "jfif" || suffix == "jpe") {
+        // PNG reader puts exif, iptc and xmp data in QImage::text(). This
+        // is copied into JPG comment, which can overflow the field,
+        // making the file uneditable by exiv2. Since we can write the
+        // metadata of these formats, there is no need for it. For formats
+        // we cannot write the metadata to, we need to keep it (some will
+        // use it, like AVIF)
+        sImg = QImage(img.constBits(), img.width(), img.height(), img.bytesPerLine(), img.format());
+
+        sImg.setDotsPerMeterX(img.dotsPerMeterX());
+        sImg.setDotsPerMeterY(img.dotsPerMeterY());
+        sImg.setColorSpace(img.colorSpace());
+        sImg.setColorTable(img.colorTable());
+        sImg.setDevicePixelRatio(img.devicePixelRatio());
+
+        const QStringList keys = img.textKeys();
+        for (const QString &key : keys) {
+            if (!key.startsWith("Raw profile type ") && !key.startsWith("XML:com.adobe.xmp")) {
+                sImg.setText(key, img.text(key));
+            }
+        }
+    }
+
     // we might have premultiplied alpha or a different pixel format and next check will fail
     if (img.hasAlphaChannel() && img.depth() == 32 && img.format() != QImage::Format_ARGB32)
         sImg = img.convertToFormat(QImage::Format_ARGB32);
