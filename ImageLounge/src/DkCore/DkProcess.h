@@ -324,6 +324,7 @@ public:
 
     explicit DkBatchProcessing(const DkBatchConfig &config = DkBatchConfig(), QWidget *parent = nullptr);
 
+    QString init();
     void compute();
     static bool computeItem(DkBatchProcess &item);
 
@@ -367,8 +368,6 @@ protected:
 
     // threading
     QFutureWatcher<void> mBatchWatcher;
-
-    void init();
 };
 
 class DllCoreExport DkBatchProfile

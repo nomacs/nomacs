@@ -2742,6 +2742,12 @@ void DkBatchWidget::startBatch()
     }
 
     mBatchProcessing->setBatchConfig(bc);
+    const QString error = mBatchProcessing->init();
+    if (!error.isEmpty()) {
+        emit infoSignal(error, DkBatchInfoWidget::InfoMode::info_warning);
+        mButtonWidget->setPaused();
+        return;
+    }
 
     // reopen the input widget to show the status
     if (!mWidgets.empty())
