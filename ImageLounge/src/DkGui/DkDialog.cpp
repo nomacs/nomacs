@@ -2285,14 +2285,13 @@ void DkPrintPreviewDialog::pageSetup()
 
 void DkPrintPreviewDialog::print()
 {
-    // TODO: move from QRect to smth else
-    QRect pr = mPrinter->pageLayout().paintRectPixels(mPrinter->resolution());
+    const QRectF pageRect = mPrinter->pageRect(QPrinter::DevicePixel);
 
     auto *pDialog = new QPrintDialog(mPrinter, this);
 
     if (pDialog->exec() == QDialog::Accepted) {
-        // if the page rect is changed - we have to newly fit the images...
-        if (pr != mPrinter->pageRect(QPrinter::Inch))
+        // Keep the preview scale unless the printable area has changed.
+        if (pageRect != mPrinter->pageRect(QPrinter::DevicePixel))
             mPreview->fitImages();
 
         mPreview->paintForPrinting();
