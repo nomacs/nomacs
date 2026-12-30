@@ -73,11 +73,6 @@
 #endif // WITH_LIBTIFF
 #endif // WITH_OPENCV
 
-#ifdef Q_OS_WIN
-#include <olectl.h>
-#pragma comment(lib, "oleaut32.lib")
-#endif // Q_OS_WIN
-
 #include <filesystem>
 #include <memory>
 #include <utility>
@@ -1379,62 +1374,55 @@ bool DkBasicLoader::save(const QString &filePath,
         return {};
     }
 
-#ifdef Q_OS_WIN
-    if (0 == fInfo.suffix().compare("ico", Qt::CaseInsensitive)) {
-        saved = saveWindowsIcon(img, file);
-    } else
-#endif
-    {
-        QImage sImg = img;
+    QImage sImg = img;
 
-        // we might have premultiplied alpha or a different pixel format and next check will fail
-        if (img.hasAlphaChannel() && img.depth() == 32 && img.format() != QImage::Format_ARGB32)
-            sImg = img.convertToFormat(QImage::Format_ARGB32);
+    // we might have premultiplied alpha or a different pixel format and next check will fail
+    if (img.hasAlphaChannel() && img.depth() == 32 && img.format() != QImage::Format_ARGB32)
+        sImg = img.convertToFormat(QImage::Format_ARGB32);
 
-        // if the alpha channel is not actually used we can drop it (requires ARGB32)
-        bool hasAlpha = DkImage::alphaChannelUsed(sImg);
+    // if the alpha channel is not actually used we can drop it (requires ARGB32)
+    bool hasAlpha = DkImage::alphaChannelUsed(sImg);
 
-        // TODO: use case-folded extension check for reliability
-        // TODO: use constexpr array scan instead of slow QRegularExpression
-        // TODO: eliminate extension check entirely if we can as it is maintenance problem to hardcode these
-        // TODO: update any required format conversions based on more current plugins
-        // JPEG 2000 can only handle 32 or 8bit images
-        if (!hasAlpha && img.colorTable().empty()
-            && !fInfo.suffix().contains(QRegularExpression("(avif|j2k|jp2|jpf|jpx|jxl|png)"))) {
-            sImg = sImg.convertToFormat(QImage::Format_RGB888);
-        } else if (fInfo.suffix().contains(QRegularExpression("(j2k|jp2|jpf|jpx)")) && sImg.depth() != 32
-                   && sImg.depth() != 8) {
-            if (sImg.hasAlphaChannel()) {
-                sImg = sImg.convertToFormat(QImage::Format_ARGB32);
-            } else {
-                sImg = sImg.convertToFormat(QImage::Format_RGB32);
-            }
+    // TODO: use case-folded extension check for reliability
+    // TODO: use constexpr array scan instead of slow QRegularExpression
+    // TODO: eliminate extension check entirely if we can as it is maintenance problem to hardcode these
+    // TODO: update any required format conversions based on more current plugins
+    // JPEG 2000 can only handle 32 or 8bit images
+    if (!hasAlpha && img.colorTable().empty()
+        && !fInfo.suffix().contains(QRegularExpression("(avif|j2k|jp2|jpf|jpx|jxl|png)"))) {
+        sImg = sImg.convertToFormat(QImage::Format_RGB888);
+    } else if (fInfo.suffix().contains(QRegularExpression("(j2k|jp2|jpf|jpx)")) && sImg.depth() != 32
+               && sImg.depth() != 8) {
+        if (sImg.hasAlphaChannel()) {
+            sImg = sImg.convertToFormat(QImage::Format_ARGB32);
+        } else {
+            sImg = sImg.convertToFormat(QImage::Format_RGB32);
         }
+    }
 
-        if (fInfo.suffix().contains(QRegularExpression("(png)")))
-            compression = -1;
+    if (fInfo.suffix().contains(QRegularExpression("(png)")))
+        compression = -1;
 
-        QImageWriter imgWriter{&file, fInfo.suffix().toLatin1()};
+    QImageWriter imgWriter{&file, fInfo.suffix().toLatin1()};
 
-        if (compression >= 0) { // -1 -> use Qt's default
-            imgWriter.setCompression(compression);
-            imgWriter.setQuality(compression);
-        }
-        if (compression == -1 && imgWriter.format() == "jpg") {
-            imgWriter.setQuality(DkSettingsManager::instance().settings().app().defaultJpgQuality);
-        }
+    if (compression >= 0) { // -1 -> use Qt's default
+        imgWriter.setCompression(compression);
+        imgWriter.setQuality(compression);
+    }
+    if (compression == -1 && imgWriter.format() == "jpg") {
+        imgWriter.setQuality(DkSettingsManager::instance().settings().app().defaultJpgQuality);
+    }
 
-        imgWriter.setOptimizedWrite(true); // this saves space TODO: user option here?
-        imgWriter.setProgressiveScanWrite(true);
+    imgWriter.setOptimizedWrite(true); // this saves space TODO: user option here?
+    imgWriter.setProgressiveScanWrite(true);
 
-        saved = imgWriter.write(sImg);
-        if (!saved) {
-            qWarning() << "[save] imagewriter error:" << imgWriter.errorString() << file.fileName();
-        }
-        if (file.error()) {
-            saved = false;
-            qWarning() << "[save] i/o error on write:" << file.fileName() << file.error() << file.errorString();
-        }
+    saved = imgWriter.write(sImg);
+    if (!saved) {
+        qWarning() << "[save] imagewriter error:" << imgWriter.errorString() << file.fileName();
+    }
+    if (file.error()) {
+        saved = false;
+        qWarning() << "[save] i/o error on write:" << file.fileName() << file.error() << file.errorString();
     }
 
     file.close();
@@ -1575,127 +1563,6 @@ void DkBasicLoader::release()
     // Unload metadata
     mMetaData = QSharedPointer<DkMetaDataT>(new DkMetaDataT());
 }
-
-#ifdef Q_OS_WIN
-
-struct ICONDIRENTRY {
-    UCHAR nWidth;
-    UCHAR nHeight;
-    UCHAR nNumColorsInPalette; // 0 if no palette
-    UCHAR nReserved; // should be 0
-    WORD nNumColorPlanes; // 0 or 1
-    WORD nBitsPerPixel;
-    ULONG nDataLength; // length in bytes
-    ULONG nOffset; // offset of BMP or PNG data from beginning of file
-};
-
-bool DkBasicLoader::saveWindowsIcon(const QImage &img, QFile &file)
-{
-    // this code is an adopted version of:
-    // http://stackoverflow.com/questions/2289894/how-can-i-save-hicon-to-an-ico-file
-
-    HICON hIcon = img.toHICON();
-    int nColorBits = 32;
-
-    if (!hIcon)
-        return false;
-
-    HDC screenDevice = GetDC(0);
-
-    // Write header:
-    UCHAR icoHeader[6] = {0, 0, 1, 0, 1, 0}; // ICO file with 1 image
-    file.write((const char *)(&icoHeader), sizeof(icoHeader));
-
-    // Get information about icon:
-    ICONINFO iconInfo;
-    GetIconInfo(hIcon, &iconInfo);
-    HGDIOBJ handle1(iconInfo.hbmColor); // free bitmaps when function ends
-    BITMAPINFO bmInfo = {0};
-    bmInfo.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bmInfo.bmiHeader.biBitCount = 0; // don't get the color table
-    if (!GetDIBits(screenDevice, iconInfo.hbmColor, 0, 0, NULL, &bmInfo, DIB_RGB_COLORS)) {
-        return false;
-    }
-
-    // Allocate size of bitmap info header plus space for color table:
-    int nBmInfoSize = sizeof(BITMAPINFOHEADER);
-    if (nColorBits < 24) {
-        nBmInfoSize += sizeof(RGBQUAD) * (int)(1 << nColorBits);
-    }
-
-    QSharedPointer<UCHAR> bitmapInfo(new UCHAR[nBmInfoSize]);
-    BITMAPINFO *pBmInfo = (BITMAPINFO *)bitmapInfo.data();
-    memcpy(pBmInfo, &bmInfo, sizeof(BITMAPINFOHEADER));
-
-    // Get bitmap data:
-    QSharedPointer<UCHAR> bits(new UCHAR[bmInfo.bmiHeader.biSizeImage]);
-    pBmInfo->bmiHeader.biBitCount = (WORD)nColorBits;
-    pBmInfo->bmiHeader.biCompression = BI_RGB;
-    if (!GetDIBits(screenDevice,
-                   iconInfo.hbmColor,
-                   0,
-                   bmInfo.bmiHeader.biHeight,
-                   bits.data(),
-                   pBmInfo,
-                   DIB_RGB_COLORS)) {
-        return false;
-    }
-
-    // Get mask data:
-    BITMAPINFO maskInfo = {0};
-    maskInfo.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    maskInfo.bmiHeader.biBitCount = 0; // don't get the color table
-    if (!GetDIBits(screenDevice, iconInfo.hbmMask, 0, 0, NULL, &maskInfo, DIB_RGB_COLORS)) {
-        return false;
-    }
-
-    QSharedPointer<UCHAR> maskBits(new UCHAR[maskInfo.bmiHeader.biSizeImage]);
-    QSharedPointer<UCHAR> maskInfoBytes(new UCHAR[sizeof(BITMAPINFO) + 2 * sizeof(RGBQUAD)]);
-    BITMAPINFO *pMaskInfo = (BITMAPINFO *)maskInfoBytes.data();
-    memcpy(pMaskInfo, &maskInfo, sizeof(maskInfo));
-    if (!GetDIBits(screenDevice,
-                   iconInfo.hbmMask,
-                   0,
-                   maskInfo.bmiHeader.biHeight,
-                   maskBits.data(),
-                   pMaskInfo,
-                   DIB_RGB_COLORS)) {
-        return false;
-    }
-
-    // Write directory entry:
-    ICONDIRENTRY dir;
-    dir.nWidth = (UCHAR)pBmInfo->bmiHeader.biWidth;
-    dir.nHeight = (UCHAR)pBmInfo->bmiHeader.biHeight;
-    dir.nNumColorsInPalette = (nColorBits == 4 ? 16 : 0);
-    dir.nReserved = 0;
-    dir.nNumColorPlanes = 0;
-    dir.nBitsPerPixel = pBmInfo->bmiHeader.biBitCount;
-    dir.nDataLength = pBmInfo->bmiHeader.biSizeImage + pMaskInfo->bmiHeader.biSizeImage + nBmInfoSize;
-    dir.nOffset = sizeof(dir) + sizeof(icoHeader);
-    file.write((const char *)&dir, sizeof(dir));
-
-    // Write DIB header (including color table):
-    int nBitsSize = pBmInfo->bmiHeader.biSizeImage;
-    pBmInfo->bmiHeader.biHeight *= 2; // because the header is for both image and mask
-    pBmInfo->bmiHeader.biCompression = 0;
-    pBmInfo->bmiHeader.biSizeImage += pMaskInfo->bmiHeader.biSizeImage; // because the header is for both image and mask
-    file.write((const char *)&pBmInfo->bmiHeader, nBmInfoSize);
-
-    // Write image data:
-    file.write((const char *)bits.data(), nBitsSize);
-
-    // Write mask data:
-    file.write((const char *)maskBits.data(), pMaskInfo->bmiHeader.biSizeImage);
-
-    file.close();
-
-    DeleteObject(handle1);
-
-    return true;
-}
-
-#endif // #ifdef Q_OS_WIN
 
 #ifdef WITH_OPENCV
 

@@ -5,6 +5,7 @@ add_nomacs_test(
     unit
     DkUtils_test.cpp
     DkBaseViewPort_test.cpp
+    DkBasicLoader_test.cpp
     DkNativeImage_test.cpp
     DkImageStorage_test.cpp
     DkMetaData_test.cpp
