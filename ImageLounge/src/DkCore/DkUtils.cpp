@@ -40,6 +40,7 @@
 #include <QCryptographicHash>
 #include <QDate>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QMainWindow>
 #include <QMessageBox>
@@ -92,6 +93,13 @@
 #include <sys/sysinfo.h>
 #endif
 
+#ifdef Q_OS_MACOS
+#include <mach/mach.h>
+#include <mach/vm_statistics.h>
+#include <sys/sysctl.h>
+#include <sys/types.h>
+#endif
+
 #ifndef WITH_OPENCV
 #include <cassert>
 #endif
@@ -136,11 +144,17 @@ double DkMemory::getTotalMemory()
 
     struct sysinfo info;
 
-    if (!sysinfo(&info))
-        mem = info.totalram;
+    if (!sysinfo(&info)) {
+        mem = static_cast<double>(info.totalram) * info.mem_unit;
+    }
 
 #elif defined Q_OS_MACOS
-    // TODO: could somebody (with a mac please add the corresponding calls?
+    int mib[2] = {CTL_HW, HW_MEMSIZE};
+    int64_t memsize = 0;
+    size_t len = sizeof(memsize);
+    if (sysctl(mib, 2, &memsize, &len, nullptr, 0) == 0) {
+        mem = static_cast<double>(memsize);
+    }
 #endif
 
     // convert to MB
@@ -167,15 +181,46 @@ double DkMemory::getFreeMemory()
 
 #elif defined Q_OS_LINUX and not defined(Q_OS_OPENBSD)
 
-    struct sysinfo info;
+    QFile meminfo(QStringLiteral("/proc/meminfo"));
+    if (!meminfo.open(QIODevice::ReadOnly)) {
+        return mem;
+    }
 
-    if (!sysinfo(&info))
-        mem = info.freeram;
+    while (true) {
+        const QByteArray line = meminfo.readLine();
+        if (line.isEmpty()) {
+            break;
+        }
+        if (!line.startsWith("MemAvailable:")) {
+            continue;
+        }
+
+        const QList<QByteArray> parts = line.simplified().split(' ');
+        Q_ASSERT(parts.size() >= 2);
+        bool ok = false;
+        const qulonglong kb = parts[1].toULongLong(&ok);
+        Q_ASSERT(ok);
+        if (ok) {
+            mem = static_cast<double>(kb) * 1024.0;
+        }
+        break;
+    }
 
 #elif defined Q_OS_MACOS
-
-    // TODO: could somebody with a mac please add the corresponding calls?
-
+    vm_size_t pageSize = 0;
+    mach_port_t machPort = mach_host_self();
+    vm_statistics64_data_t vmStats;
+    mach_msg_type_number_t count = sizeof(vmStats) / sizeof(natural_t);
+    if (host_page_size(machPort, &pageSize) == KERN_SUCCESS
+        && host_statistics64(machPort, HOST_VM_INFO64, reinterpret_cast<host_info64_t>(&vmStats), &count)
+            == KERN_SUCCESS) {
+        uint64_t app = vmStats.internal_page_count > vmStats.purgeable_count
+            ? uint64_t(vmStats.internal_page_count) - vmStats.purgeable_count
+            : 0;
+        double used = static_cast<double>((app + vmStats.wire_count + vmStats.compressor_page_count) * pageSize);
+        double total = getTotalMemory() * 1024 * 1024 * 0.9; // 10% margin
+        mem = total > used ? total - used : 0;
+    }
 #endif
 
     // convert to MB
