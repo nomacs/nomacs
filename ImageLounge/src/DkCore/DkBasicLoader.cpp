@@ -1365,6 +1365,8 @@ bool DkBasicLoader::save(const QString &filePath,
         }
     }
 
+    const QString suffix = fInfo.suffix().toLower();
+
     // We don't use QSaveFile or QTemporaryFile because the former doesn't give us
     // a path for metadata saving, and the latter holds the file open so we can't write metadata to it
     // We get effectively the same protection with a random string tacked on the end
@@ -1383,16 +1385,14 @@ bool DkBasicLoader::save(const QString &filePath,
     // if the alpha channel is not actually used we can drop it (requires ARGB32)
     bool hasAlpha = DkImage::alphaChannelUsed(sImg);
 
-    // TODO: use case-folded extension check for reliability
     // TODO: use constexpr array scan instead of slow QRegularExpression
     // TODO: eliminate extension check entirely if we can as it is maintenance problem to hardcode these
     // TODO: update any required format conversions based on more current plugins
     // JPEG 2000 can only handle 32 or 8bit images
     if (!hasAlpha && img.colorTable().empty()
-        && !fInfo.suffix().contains(QRegularExpression("(avif|j2k|jp2|jpf|jpx|jxl|png)"))) {
+        && !suffix.contains(QRegularExpression("(avif|j2k|jp2|jpf|jpx|jxl|png)"))) {
         sImg = sImg.convertToFormat(QImage::Format_RGB888);
-    } else if (fInfo.suffix().contains(QRegularExpression("(j2k|jp2|jpf|jpx)")) && sImg.depth() != 32
-               && sImg.depth() != 8) {
+    } else if (suffix.contains(QRegularExpression("(j2k|jp2|jpf|jpx)")) && sImg.depth() != 32 && sImg.depth() != 8) {
         if (sImg.hasAlphaChannel()) {
             sImg = sImg.convertToFormat(QImage::Format_ARGB32);
         } else {
@@ -1400,16 +1400,16 @@ bool DkBasicLoader::save(const QString &filePath,
         }
     }
 
-    if (fInfo.suffix().contains(QRegularExpression("(png)")))
+    if (suffix.contains(QRegularExpression("(png)")))
         compression = -1;
 
-    QImageWriter imgWriter{&file, fInfo.suffix().toLatin1()};
+    QImageWriter imgWriter{&file, suffix.toLatin1()};
 
     if (compression >= 0) { // -1 -> use Qt's default
         imgWriter.setCompression(compression);
         imgWriter.setQuality(compression);
     }
-    if (compression == -1 && imgWriter.format() == "jpg") {
+    if (compression == -1 && QImageWriter::imageFormatsForMimeType("image/jpeg").contains(imgWriter.format())) {
         imgWriter.setQuality(DkSettingsManager::instance().settings().app().defaultJpgQuality);
     }
 
@@ -1445,7 +1445,7 @@ bool DkBasicLoader::save(const QString &filePath,
                 dstMetaData.update(*metaData); // Copy from src
             }
 
-            if (fInfo.suffix().contains(QRegularExpression("(tif|tiff)"))) {
+            if (suffix.contains(QRegularExpression("(tif|tiff)"))) {
                 dstMetaData.fixTIFFAfterSave();
             }
 
