@@ -308,3 +308,18 @@ TEST(DkUtilsTest, FilterLoadableUrlsKeepsZipMembers)
     EXPECT_EQ(DkUtils::filterLoadableUrls({missingMemberUrl}), QList<QUrl>());
 }
 #endif
+
+TEST(DkUtilsTest, MemoryInfo)
+{
+    const double total = nmc::DkMemory::getTotalMemory();
+    const double free = nmc::DkMemory::getFreeMemory();
+
+#if defined(Q_OS_WIN) || (defined(Q_OS_LINUX) && !defined(Q_OS_OPENBSD)) || defined(Q_OS_MACOS)
+    EXPECT_GT(total, 0.0);
+    EXPECT_GT(free, 0.0);
+    EXPECT_LT(free, total);
+#else
+    EXPECT_EQ(total, -1.0);
+    EXPECT_EQ(free, -1.0);
+#endif
+}
