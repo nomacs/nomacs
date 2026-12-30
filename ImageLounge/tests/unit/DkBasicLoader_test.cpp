@@ -1,11 +1,35 @@
 #include "DkBasicLoader.h"
+#include "DkSettings.h"
 
 #include <QFileInfo>
+#include <QImage>
 #include <QImageReader>
 #include <QTemporaryDir>
 #include <gtest/gtest.h>
 
 using nmc::DkBasicLoader;
+using nmc::DkSettingsManager;
+
+namespace
+{
+QImage gradient16Bpp()
+{
+    QImage image(64, 64, QImage::Format_RGBX64);
+    for (int y = 0; y < image.height(); y++) {
+        for (int x = 0; x < image.width(); x++) {
+            image.setPixelColor(x, y, QColor::fromRgba64(x * 1000, y * 1000, x * y * 16));
+        }
+    }
+    return image;
+}
+
+QImage saveAndLoad(const QTemporaryDir &dir, const QString &fileName, const QImage &image, int compression = -1)
+{
+    const QString filePath = dir.filePath(fileName);
+    EXPECT_TRUE(DkBasicLoader::save(filePath, image, {}, compression));
+    return QImage(filePath);
+}
+}
 
 TEST(DkBasicLoader, SavedIconCanBeOpened)
 {
@@ -40,4 +64,33 @@ TEST(DkBasicLoader, SavedIconCanBeOpened)
             EXPECT_EQ(icon.pixelColor(0, 0).alpha(), image.pixelColor(0, 0).alpha());
         }
     }
+}
+
+TEST(DkBasicLoader, SaveJpegUsesDefaultQualitySetting)
+{
+    const QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+
+    const int quality = 84; // not the default of nomacs or Qt
+    const QImage image = gradient16Bpp();
+    const QImage expected = saveAndLoad(dir, "expected.jpg", image, quality);
+    ASSERT_FALSE(expected.isNull());
+
+    int &setting = DkSettingsManager::param().app().defaultJpgQuality;
+    const int oldSetting = setting;
+    setting = quality;
+    for (const char *fileName : {"a.jpg", "b.JPG", "c.jpeg", "d.JPEG"}) {
+        EXPECT_EQ(saveAndLoad(dir, fileName, image), expected) << fileName;
+    }
+    setting = oldSetting;
+}
+
+TEST(DkBasicLoader, SavePngPreserves16Bpp)
+{
+    const QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+
+    const QImage image = gradient16Bpp();
+    EXPECT_EQ(saveAndLoad(dir, "a.png", image), image);
+    EXPECT_EQ(saveAndLoad(dir, "b.PNG", image), image);
 }
