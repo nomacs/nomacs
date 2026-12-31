@@ -931,14 +931,17 @@ void DkViewPort::paintEvent(QPaintEvent *event)
     if (!mCropRect.isEmpty() && DkSettingsManager::param().display().showCrop && imageContainer()) {
         // create path
         QPainterPath path;
-        path.addRect(getImageViewRect().toRect());
+        path.addRect(getImageViewRect());
 
         DkRotatingRect r = mCropRect;
         QPolygonF polyF;
         polyF = r.getClosedPoly();
+        // mCropRect is in image pixels, but mImgMatrix is for logical pixels, see getImageSize()
+        const qreal dpr = devicePixelRatioF();
+        polyF = QTransform::fromScale(1.0 / dpr, 1.0 / dpr).map(polyF);
         polyF = mImgMatrix.map(polyF);
         polyF = mWorldMatrix.map(polyF);
-        path.addPolygon(polyF.toPolygon());
+        path.addPolygon(polyF);
 
         painter.setPen(Qt::NoPen);
         painter.setBrush(QColor(0, 0, 0, 100));
