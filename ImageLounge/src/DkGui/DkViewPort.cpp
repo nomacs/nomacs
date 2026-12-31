@@ -271,11 +271,14 @@ void DkViewPort::onImageLoaded(QSharedPointer<DkImageContainerT> image, bool loa
     if (!loaded) {
         mController->getPlayer()->startTimer();
         // load failed but we have something to show (e.g. deleted file)
-        if (image->hasImage()) {
+        if (image && image->hasImage()) {
             mController->updateImage(image);
             setImage(image->pixmap());
         } else {
+            // nothing to show: clear the previous tab's image as well,
+            // otherwise it stays in the viewport of the new tab
             mController->updateImage(nullptr);
+            setImage(QImage());
         }
         return;
     }
@@ -2269,11 +2272,12 @@ void DkViewPortFrameless::onLoadStarted(QSharedPointer<DkImageContainerT> image)
 
 void DkViewPortFrameless::onImageLoaded(QSharedPointer<DkImageContainerT> image, bool loaded)
 {
-    Q_UNUSED(image)
+    DkViewPort::onImageLoaded(image, loaded);
+    // check after the base class, a failed load may have just cleared
+    // the previous image from the viewport
     if (!loaded && mImgStorage.isEmpty()) {
         mDrawFramelessUI = true;
     }
-    DkViewPort::onImageLoaded(image, loaded);
 }
 
 void DkViewPortFrameless::deactivate()
