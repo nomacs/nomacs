@@ -150,7 +150,7 @@ process_exe()
       #echo $LINE
       # resolve framework symlinks and get the .framework bundle path
       local framework=$(echo $LINE | /usr/bin/cut -w -f2)
-      local bundle=$(readlink -f $framework | /usr/bin/cut -d/ -f1-8)
+      local bundle=$(readlink -f $framework | sed "s#\.framework/Versions.*#.framework#")
       local dirName=$(basename $bundle)
       local libName=$(echo $dirName | /usr/bin/cut -d. -f1)
 
