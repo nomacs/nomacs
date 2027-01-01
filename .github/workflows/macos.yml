@@ -9,6 +9,7 @@ on:
       - appveyor.yml
       - .github/workflows/docker.yml
       - .github/workflows/linux.yml
+      - .github/workflows/macports.yml
   pull_request:
     branches:
       - main
@@ -16,6 +17,7 @@ on:
       - appveyor.yml
       - .github/workflows/docker.yml
       - .github/workflows/linux.yml
+      - .github/workflows/macports.yml
 
 jobs:
   build:
