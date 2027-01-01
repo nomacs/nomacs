@@ -274,9 +274,12 @@ void DkViewPort::onImageLoaded(QSharedPointer<DkImageContainerT> image, bool loa
         if (image && image->hasImage()) {
             mController->updateImage(image);
             setImage(image->pixmap());
+        } else if (mLoader && !mImgStorage.isEmpty() && mDisplayedLoader.toStrongRef() == mLoader) {
+            // this tab already shows an image, keep it as before
+            mController->updateImage(nullptr);
         } else {
-            // nothing to show: clear the previous tab's image as well,
-            // otherwise it stays in the viewport of the new tab
+            // nothing to show in this tab: clear the previous tab's
+            // image as well, otherwise it stays in the viewport
             mController->updateImage(nullptr);
             setImage(QImage());
         }
@@ -336,6 +339,14 @@ void DkViewPort::setImage(const QImage &newImg)
     bool wasImageLoaded = !mImgStorage.isEmpty();
     bool isImageLoaded = !newImg.isNull();
     mImgStorage.setImage(newImg);
+
+    // the viewport is shared between tabs, remember which tab's
+    // loader produced the image it currently shows
+    if (isImageLoaded) {
+        mDisplayedLoader = mLoader;
+    } else {
+        mDisplayedLoader.clear();
+    }
 
     if (mLoader->hasMovie() && !mLoader->isEdited())
         loadMovie();
@@ -2516,8 +2527,12 @@ void DkViewPortContrast::setImage(const QImage &newImg)
 {
     DkViewPort::setImage(newImg);
 
-    if (newImg.isNull())
+    if (newImg.isNull()) {
+        // a later pseudocolor toggle must not resurrect a cleared image
+        mImgs.clear();
+        mActiveChannel = 0;
         return;
+    }
 
     QImage img = mImgStorage.image();
 
@@ -2620,11 +2635,17 @@ void DkViewPortContrast::updateImage(bool enable)
     mDrawFalseColorImg = enable;
 
     if (enable) {
-        QImage falseColorImg = mImgs[mActiveChannel];
-        falseColorImg.setColorTable(mColorTable);
-        mImgStorage.setImage(falseColorImg);
+        if (mActiveChannel >= 0 && mActiveChannel < mImgs.size()) {
+            QImage falseColorImg = mImgs[mActiveChannel];
+            falseColorImg.setColorTable(mColorTable);
+            mImgStorage.setImage(falseColorImg);
+        }
     } else if (imageContainer()) {
-        mImgStorage.setImage(imageContainer()->image());
+        // after a failed load the container may be empty while this
+        // tab still shows its previous image, do not clear that
+        if (imageContainer()->hasImage()) {
+            mImgStorage.setImage(imageContainer()->image());
+        }
         pickColor(false);
     }
 
