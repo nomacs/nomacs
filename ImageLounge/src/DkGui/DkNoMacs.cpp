@@ -70,6 +70,7 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QProcess>
+#include <QImageReader>
 #include <QProgressDialog>
 #include <QResizeEvent>
 #include <QScreen>
@@ -217,6 +218,53 @@ void DkNoMacs::createMenu()
     setMenuBar(mMenu);
     DkActionManager &am = DkActionManager::instance();
     mMenu->addMenu(am.fileMenu());
+    const QStringList command = QProcess::splitCommand(qEnvironmentVariable("NOMACS_IMAGE_COMMAND"));
+    if (!command.isEmpty()) {
+        auto *runCommand = new QAction(tr("Run image command..."), this);
+        runCommand->setObjectName(QStringLiteral("runImageCommand"));
+        am.fileMenu()->insertAction(am.action(DkActionManager::file_open), runCommand);
+        auto *process = new QProcess(this);
+        process->setStandardErrorFile(QProcess::nullDevice());
+        connect(runCommand, &QAction::triggered, this, [this, process, runCommand, command]() {
+            if (process->state() != QProcess::NotRunning)
+                return;
+            QStringList arguments = command;
+            const QString program = arguments.takeFirst();
+            const QFileInfo executable(program);
+            if (!executable.isAbsolute() || !executable.isFile() || !executable.isExecutable()) {
+                QMessageBox::warning(this, tr("Image command"), tr("Choose an absolute path to an executable."));
+                return;
+            }
+            runCommand->setEnabled(false);
+            process->start(program, arguments);
+        });
+        connect(process, &QProcess::errorOccurred, this, [this, runCommand](QProcess::ProcessError error) {
+            if (error == QProcess::FailedToStart) {
+                runCommand->setEnabled(true);
+                QMessageBox::warning(this, tr("Image command"), tr("Could not start the image command."));
+            }
+        });
+        connect(process,
+                QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+                this,
+                [this, process, runCommand](int code, QProcess::ExitStatus status) {
+                    runCommand->setEnabled(true);
+                    const QString path = QString::fromUtf8(process->readAllStandardOutput()).trimmed();
+                    if (code != 0 || status != QProcess::NormalExit) {
+                        QMessageBox::warning(this, tr("Image command"), tr("The image command failed."));
+                        return;
+                    }
+                    if (path.isEmpty())
+                        return;
+                    const QFileInfo image(path);
+                    if (!image.isAbsolute() || !image.isFile() || image.isSymLink() || !QImageReader(path).canRead()) {
+                        QMessageBox::warning(this, tr("Image command"), tr("Expected a readable local image file."));
+                        return;
+                    }
+                    if (auto *tabs = getTabWidget())
+                        tabs->loadUnique(path, true);
+                });
+    }
     mMenu->addMenu(am.editMenu());
     mMenu->addMenu(am.manipulatorMenu());
     mMenu->addMenu(am.viewMenu());
