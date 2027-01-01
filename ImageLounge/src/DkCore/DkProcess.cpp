@@ -1169,6 +1169,7 @@ QString DkBatchProcessing::init()
     QHash<QString, bool> caseInsensitive;
     QSet<QString> outputs;
     QString error;
+    const QString hint = "\n" + tr("Choose a different output directory or filename.");
     DkFileNameConverter converter(mBatchConfig.getFileNamePattern());
     for (int idx = 0; idx < fileList.size(); idx++) {
         DkSaveInfo si = mBatchConfig.saveInfo();
@@ -1199,7 +1200,7 @@ QString DkBatchProcessing::init()
         const bool ignoreCase = caseInsensitive.value(dir);
         const QString key = fileKey(QFileInfo(dir, output.fileName()), ignoreCase);
         if (outputs.contains(key)) {
-            return tr("%1 would be saved twice.\nAdd a number to the filename.").arg(output.fileName());
+            return tr("%1 would be saved twice.").arg(output.fileName()) + hint;
         }
         outputs.insert(key);
 
@@ -1209,7 +1210,7 @@ QString DkBatchProcessing::init()
 
         // Keep looking for duplicate names. A new output directory alone wouldn't fix those.
         if (si.mode() == DkSaveInfo::mode_skip_existing) {
-            error = tr("%1 already exists.\nChoose an empty output directory.").arg(output.fileName());
+            error = tr("%1 already exists.").arg(output.fileName()) + hint;
         } else if (si.inputFilePath() != outputFilePath) {
             // An edit in place is safe, but copying or deleting through an alias can destroy the input.
             std::error_code ec;
@@ -1219,8 +1220,7 @@ QString DkBatchProcessing::init()
             const bool other = !same && (ignoreCase ? lowerInputs : inputs).contains(key);
             const bool copy = mBatchConfig.getProcessFunctions().isEmpty() && cFileInfo.suffix() == output.suffix();
             if (other || (same && (copy || si.isDeleteOriginal()))) {
-                error = tr("%1 would overwrite an input file.\nChoose a different output directory.")
-                            .arg(output.fileName());
+                error = tr("%1 would overwrite an input file.").arg(output.fileName()) + hint;
             }
         }
     }
