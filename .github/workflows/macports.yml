@@ -1,0 +1,148 @@
+name: MacPorts workflow
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - appveyor.yml
+      - .github/workflows/docker.yml
+      - .github/workflows/linux.yml
+      - .github/workflows/macos.yml
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - appveyor.yml
+      - .github/workflows/docker.yml
+      - .github/workflows/linux.yml
+      - .github/workflows/macos.yml
+
+jobs:
+  build:
+    runs-on: ${{ matrix.runner.name }}
+    name: build (${{ matrix.config.type }}, ${{ matrix.runner.arch }})
+    strategy:
+      max-parallel: 1
+      matrix:
+        runner:
+          - name: macos-15-intel # github-hosted runner name
+            arch: intel
+            arch_flags: # cmake flags
+
+          #- name: macos-15
+          #  arch: arm64
+          #  arch_flags:
+
+        config:
+          - type: release
+            flags: "-DENABLE_QUAZIP=ON"
+            portable: true # use the new portable bundle script
+            bundle: false # build portable bundle using macdeployqt
+            artifacts: true # upload artifacts
+            release: false # TODO: publish release
+
+          - type: minimum
+            flags: "-DENABLE_PLUGINS=OFF -DENABLE_OPENCV=OFF -DENABLE_RAW=OFF -DENABLE_TIFF=OFF -DENABLE_QUAZIP=OFF"
+            portable: false
+            bundle: false
+            artifacts: false
+            release: false
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # ensure full history for git rev-parse
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Get System Info
+        id: get_info
+        run: |
+          COMPILER_ID=$(echo $(c++ --version) $(realpath $(xcrun --show-sdk-path)))
+          SCRIPTS_ID=$(cat macports/*.sh | sha256)
+          CACHE_KEY=$(echo $COMPILER_ID $SCRIPTS_ID | sha256)
+          echo "Compiler: $COMPILER_ID"
+          echo "Scripts: $SCRIPTS_ID"
+          echo "Cache Key: $CACHE_KEY"
+          echo "CACHE_KEY=${CACHE_KEY}" >> $GITHUB_OUTPUT
+
+      - name: Setup Cache
+        run: |
+          # we must install things to /opt for packaging script to work, but cache@v5 won't write there
+          sudo mkdir /opt/local
+          sudo chown $USER:$(id -gn) /opt/local
+
+      - name: Load Cache
+        id: cache
+        uses: actions/cache@v5
+        with:
+          path: /opt/local
+          key: macports-${{ steps.get_info.outputs.CACHE_KEY }}
+
+      - name: Build Cache
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          cd ${GITHUB_WORKSPACE}
+          shopt -s expand_aliases
+          mkdir build-macports
+          cd build-macports
+          ../scripts/macports/macports-setup.sh "${GITHUB_WORKSPACE}"
+
+      - name: Configure
+        run: |
+          mkdir ${GITHUB_WORKSPACE}/build
+          cd ${GITHUB_WORKSPACE}/build
+          export PATH="/opt/local/bin:$PATH"
+          export CMAKE_PREFIX_PATH="/opt/local/libexec/qt6"
+          cmake -G Ninja ${{ matrix.runner.arch_flags }} ${{ matrix.config.flags }} ../ImageLounge
+
+      - name: Get Build Version
+        id: get_version
+        run: |
+          cd ${GITHUB_WORKSPACE}/build
+          ARCH=$(uname -m)
+          OS="$(sw_vers -productName)-$(sw_vers -productVersion)"
+          SHA=$(git rev-parse --short ${{ github.event.pull_request.head.sha || github.sha }})
+          VERSION=$(cat DkVersion.h | grep NOMACS_VERSION_STR | sed 's/[^0-9\.]*//g')
+          echo "VERSION=${VERSION}-${SHA}-${OS}-${ARCH}-macports" >> $GITHUB_OUTPUT
+
+      - name: Build
+        run: |
+          cd ${GITHUB_WORKSPACE}/build
+          export PATH="/opt/local/bin:$PATH"
+          ninja
+
+      - name: Test
+        run: |
+          cd ${GITHUB_WORKSPACE}/build
+          export PATH="/opt/local/bin:$PATH"
+          ninja check
+
+      - name: Make Portable Bundle
+        if: matrix.config.portable
+        run: |
+          cd ${GITHUB_WORKSPACE}/build
+          export PATH="/opt/local/bin:$PATH"
+          ninja portable
+          mv -v portable/*.dmg "portable/nomacs-${{ steps.get_version.outputs.VERSION }}-${{ matrix.config.type }}.dmg"
+
+      - name: Make Portable Bundle (Slow)
+        if: matrix.config.bundle
+        run: |
+          cd /usr/local/lib/QtGui.framework/Versions/A
+          install_name_tool -id '@rpath/QtGui.framework/Versions/A/QtGui' QtGui
+          otool -L QtGui | head -2
+          cd ${GITHUB_WORKSPACE}/build
+          export PATH="/opt/local/bin:$PATH"
+          ninja bundle
+
+      - name: Upload Artifacts
+        if: matrix.config.artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: "<ignored-when-archive=false>"
+          path: build/portable/*.dmg
+          archive: false
+          retention-days: 30
