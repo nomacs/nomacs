@@ -116,9 +116,9 @@ public:
     compareFunc(SortMode mode);
 
 protected:
-    QSharedPointer<DkBasicLoader> loadImageIntern(const QString &filePath,
-                                                  QSharedPointer<DkBasicLoader> loader,
-                                                  const QSharedPointer<QByteArray> fileBuffer);
+    static QSharedPointer<DkBasicLoader> loadImageIntern(const QString &filePath,
+                                                         QSharedPointer<DkBasicLoader> loader,
+                                                         const QSharedPointer<QByteArray> fileBuffer);
     [[nodiscard]] bool saveMetaDataIntern(const QString &filePath,
                                           QSharedPointer<DkBasicLoader> loader,
                                           QSharedPointer<QByteArray> fileBuffer = QSharedPointer<QByteArray>());

@@ -460,9 +460,9 @@ DkImageContainerT::DkImageContainerT(const DkFileInfo &fileInfo)
 DkImageContainerT::~DkImageContainerT()
 {
     mBufferWatcher.blockSignals(true);
-    mBufferWatcher.cancel();
+    mBufferWatcher.waitForFinished();
     mImageWatcher.blockSignals(true);
-    mImageWatcher.cancel();
+    mImageWatcher.waitForFinished();
 
     // This dtor is where saveMetaData() used to be called, which called the "dangerous" overload of saveMetaData(),
     // which is dangerous because it updates the file. We consider this to be a bug.
@@ -620,8 +620,8 @@ void DkImageContainerT::fetchImage()
             &DkImageContainerT::imageLoaded,
             Qt::UniqueConnection);
 
-    mImageWatcher.setFuture(QtConcurrent::run([&] {
-        return loadImageIntern(filePath(), mLoader, mFileBuffer);
+    mImageWatcher.setFuture(QtConcurrent::run([path = filePath(), loader = mLoader, buf = mFileBuffer] {
+        return loadImageIntern(path, loader, buf);
     }));
 }
 
