@@ -4216,15 +4216,22 @@ void DkDialogManager::openPrintDialog() const
     }
 
     auto *previewDialog = new DkPrintPreviewDialog(DkUtils::getMainWindow());
-    previewDialog->setImage(imgC->image());
+    const QImage currentImg = imgC->image();
+    const int currentPage = imgC->getLoader()->getPageIdx();
+    previewDialog->setImage(currentImg);
 
     // load all pages of tiffs
     if (imgC->getLoader()->getNumPages() > 1) {
-        auto l = imgC->getLoader();
+        // use a separate loader, loadPageAt() would replace the open image
+        DkBasicLoader l;
+        if (l.loadGeneral(imgC->filePath()) && currentPage > 1) {
+            previewDialog->setImage(l.image());
+        }
 
-        for (int idx = 1; idx < l->getNumPages(); idx++) {
-            l->loadPageAt(idx + 1);
-            previewDialog->addImage(l->image());
+        for (int idx = 1; idx < l.getNumPages(); idx++) {
+            l.loadPageAt(idx + 1);
+            // the open image can have unsaved edits
+            previewDialog->addImage(idx + 1 == currentPage ? currentImg : l.image());
         }
     }
 
