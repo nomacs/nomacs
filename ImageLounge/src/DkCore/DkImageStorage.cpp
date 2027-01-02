@@ -53,6 +53,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
+#include <limits>
 
 #if defined(Q_OS_WIN) && !defined(SOCK_STREAM)
 #include <winsock2.h> // needed since libraw 0.16
@@ -1288,6 +1290,111 @@ QImage DkImage::cropToImage(const QImage &src, const DkRotatingRect &rect, const
     painter.drawImage(QPoint{}, src);
 
     return img;
+}
+
+QImage DkImage::attachImage(const QImage &img, const QImage &addition, Qt::Edge edge, bool fitSize)
+{
+    if (img.isNull() || addition.isNull()) {
+        return {};
+    }
+
+    const bool horizontal = edge == Qt::LeftEdge || edge == Qt::RightEdge;
+
+    QSize addSize = addition.size();
+    if (fitSize) {
+        const double factor = horizontal ? static_cast<double>(img.height()) / addSize.height()
+                                         : static_cast<double>(img.width()) / addSize.width();
+        const double length = std::round((horizontal ? addSize.width() : addSize.height()) * factor);
+        if (length > std::numeric_limits<int>::max()) {
+            qWarning() << "[attachImage] resized image is too large";
+            return {};
+        }
+        const int newLength = std::max(1, static_cast<int>(length));
+        addSize = horizontal ? QSize{newLength, img.height()} : QSize{img.width(), newLength};
+    }
+
+    const qint64 width = horizontal ? qint64{img.width()} + addSize.width() : std::max(img.width(), addSize.width());
+    const qint64 height = horizontal ? std::max(img.height(), addSize.height())
+                                     : qint64{img.height()} + addSize.height();
+    if (std::max(width, height) > std::numeric_limits<int>::max()) {
+        qWarning() << "[attachImage] joined image is too large";
+        return {};
+    }
+
+    const bool hasGap = horizontal ? img.height() != addSize.height() : img.width() != addSize.width();
+    const bool needsAlpha = hasGap || img.hasAlphaChannel() || alphaChannelUsed(addition);
+
+    // Keep the format of the base image if it can represent both images
+    QImage::Format format = img.format();
+    const QPixelFormat::ColorModel colorModel = img.pixelFormat().colorModel();
+    const bool keepGray = colorModel == QPixelFormat::Grayscale && addition.format() == format && !needsAlpha;
+    const bool toRgb = colorModel != QPixelFormat::RGB && !keepGray;
+    if (toRgb && format == QImage::Format_Grayscale16) {
+        format = needsAlpha ? QImage::Format_RGBA64 : QImage::Format_RGBX64;
+    } else if (toRgb) {
+        format = needsAlpha ? QImage::Format_ARGB32 : QImage::Format_RGB32;
+    } else if (needsAlpha) {
+        format = alphaFormat(img);
+    }
+
+    // Untagged images are assumed to be sRGB. If gray or CMYK is converted to RGB, the profile of the
+    // base image is no longer applicable. Also some profiles can only be used as source.
+    QColorSpace colorSpace = img.colorSpace();
+    bool useSRgb = !colorSpace.isValid() || (toRgb && colorModel != QPixelFormat::Indexed);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+    useSRgb = useSRgb || !colorSpace.isValidTarget();
+#endif
+    if (useSRgb) {
+        colorSpace = QColorSpace::SRgb;
+    }
+
+    const auto convert = [&](QImage src) {
+        if (!src.colorSpace().isValid()) {
+            src.setColorSpace(QColorSpace::SRgb);
+        }
+        return src.colorSpace() == colorSpace ? src.convertToFormat(format)
+                                              : convertToColorSpace(src, format, colorSpace);
+    };
+
+    const QImage base = convert(img);
+    QImage add = convert(addition);
+    if (base.isNull() || add.isNull()) {
+        qWarning() << "[attachImage] could not convert images to" << format;
+        return {};
+    }
+
+    if (add.size() != addSize) {
+        const bool downsample = addSize.width() < add.width();
+        add = resizeImage(add, addSize, 1.0, downsample ? ipl_area : ipl_cubic);
+        if (add.size() != addSize || add.format() != format) {
+            qWarning() << "[attachImage] could not resize image to" << addSize;
+            return {};
+        }
+    }
+
+    QImage joined = allocateLike(base, QSize{static_cast<int>(width), static_cast<int>(height)});
+    if (joined.isNull()) {
+        qWarning() << "[attachImage] could not allocate image" << width << height;
+        return {};
+    }
+    if (hasGap) {
+        joined.fill(Qt::transparent);
+    }
+
+    // All images have the same format, so copy pixels instead of painting them. This is lossless.
+    const int pixelBytes = joined.depth() / 8;
+    const auto copyTo = [&](const QImage &src, int x, int y) {
+        for (int row = 0; row < src.height(); ++row) {
+            memcpy(joined.scanLine(y + row) + static_cast<qsizetype>(x) * pixelBytes,
+                   src.constScanLine(row),
+                   static_cast<size_t>(src.width()) * pixelBytes);
+        }
+    };
+
+    copyTo(base, edge == Qt::LeftEdge ? add.width() : 0, edge == Qt::TopEdge ? add.height() : 0);
+    copyTo(add, edge == Qt::RightEdge ? base.width() : 0, edge == Qt::BottomEdge ? base.height() : 0);
+
+    return joined;
 }
 
 #ifdef WITH_OPENCV

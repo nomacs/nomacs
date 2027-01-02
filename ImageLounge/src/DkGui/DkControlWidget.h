@@ -43,6 +43,7 @@ class DkMetaDataHUD;
 class DkCommentWidget;
 class DkViewPort;
 class DkCropWidget;
+class DkPasteWidget;
 class DkZoomWidget;
 class DkPlayer;
 class DkFolderScrollBar;
@@ -93,6 +94,7 @@ public:
         last_widget = -1,
         hud_widget,
         crop_widget,
+        paste_widget,
 
         widget_end
     };
@@ -114,6 +116,8 @@ public:
     DkCropWidget *getCropWidget() const;
     QRegion getFramelessMask() const;
 
+    bool isPasteIntoVisible() const;
+
     void showWidgetsSettings();
     void setWidgetsVisible(bool visible, bool saveSettings = false);
 
@@ -128,6 +132,7 @@ public slots:
     void startSlideshow(bool start = true);
     void hideCrop(bool hide = true);
     void showCrop(bool visible);
+    void showPasteInto(bool visible, const QImage &img = {});
     void showOverview(bool visible);
     void showHistogram(bool visible);
     void showCommentWidget(bool visible);
@@ -181,6 +186,7 @@ protected:
 
     DkViewPort *mViewport;
     DkCropWidget *mCropWidget;
+    DkPasteWidget *mPasteWidget;
 
     DkFilePreview *mFilePreview;
     DkMetaDataHUD *mMetaDataInfo;

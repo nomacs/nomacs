@@ -116,11 +116,13 @@ QPushButton#DkPlayerButton {
 }
 
 QPushButton#hudNavigationButton:hover,
+QPushButton#hudPasteButton:hover,
 QPushButton#DkPlayerButton:hover{
     background-color: HUD_HIGHLIGHT_COLOR;
 } 
 
 QPushButton#hudNavigationButton:pressed,
+QPushButton#hudPasteButton:pressed,
 QPushButton#DkPlayerButton:pressed {
     background-color: HUD_HIGHLIGHT_LIGHT;
 }
@@ -306,6 +308,27 @@ QListWidget#historyList::item:disabled {
 }
 
 /* HUD Widgets */
+QPushButton#hudPasteButton {
+    border: none;
+    background-color: HUD_BACKGROUND_COLOR;
+}
+
+QCheckBox#hudPasteFitSize {
+    padding: 8px;
+    background-color: HUD_BACKGROUND_COLOR;
+    color: HUD_FOREGROUND_COLOR;
+}
+
+QCheckBox#hudPasteFitSize::indicator {
+    width: 12px;
+    height: 12px;
+    border: 1px solid HUD_FOREGROUND_COLOR;
+}
+
+QCheckBox#hudPasteFitSize::indicator:checked {
+    image: url(:/nomacs/img/check-white.svg);
+}
+
 QSlider#slZoom::groove:horizontal {
     height: 5px;
     border: 1px solid HUD_FOREGROUND_COLOR;

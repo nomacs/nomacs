@@ -510,6 +510,7 @@ QMenu *DkActionManager::createEditMenu(QWidget *parent /* = 0 */)
     mEditMenu->addAction(mEditActions[edit_copy]);
     mEditMenu->addAction(mEditActions[edit_copy_buffer]);
     mEditMenu->addAction(mEditActions[edit_paste]);
+    mEditMenu->addAction(mEditActions[edit_paste_into]);
     mEditMenu->addAction(mEditActions[edit_delete]);
     mEditMenu->addSeparator();
     mEditMenu->addAction(mEditActions[edit_rotate_ccw]);
@@ -1045,6 +1046,13 @@ void DkActionManager::createActions(QWidget *parent)
                     QObject::tr("&Paste"),
                     QObject::tr("paste image"),
                     QList<QKeySequence>{QKeySequence::Paste, shortcut_paste});
+
+    editActions.add(edit_paste_into,
+                    "edit_paste_into",
+                    no_icon,
+                    QObject::tr("Paste &Into"),
+                    QObject::tr("Attach image in clipboard to a side of the current image"),
+                    shortcut_paste_into);
 
     editActions.add(edit_delete,
                     "edit_delete",
@@ -1962,6 +1970,7 @@ void DkActionManager::enableImageActions(bool enable) const
     action(DkActionManager::edit_copy)->setEnabled(enable);
     action(DkActionManager::edit_copy_buffer)->setEnabled(enable);
     action(DkActionManager::edit_copy_color)->setEnabled(enable);
+    action(DkActionManager::edit_paste_into)->setEnabled(enable);
     action(DkActionManager::edit_undo)->setEnabled(enable);
     action(DkActionManager::edit_redo)->setEnabled(enable);
 
@@ -2048,6 +2057,7 @@ void DkActionManager::enableViewPortPluginActions(bool enable) const
         edit_redo,
         edit_copy, // plugins have their own copy/paste, should not copy from underlying imageloader
         edit_paste,
+        edit_paste_into,
         edit_copy_buffer,
         edit_copy_color,
         edit_preferences, // tabs do not work with plugins

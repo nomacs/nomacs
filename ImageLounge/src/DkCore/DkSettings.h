@@ -293,6 +293,7 @@ public:
         bool horZoomSkips;
         bool doubleClickForFullscreen;
         bool showLogoImage;
+        bool pasteFitSize; // resize the pasted image when pasting to a side
 
         QString setupPath;
         QString setupVersion;
