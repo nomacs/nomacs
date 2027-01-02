@@ -213,6 +213,7 @@ private:
 
     QVBoxLayout *mPaintLayout = nullptr;
     QSharedPointer<DkImageLoader> mLoader = QSharedPointer<DkImageLoader>();
+    QWeakPointer<DkImageLoader> mDisplayedLoader{}; // loader of the tab whose image is shown
     DkResizeDialog *mResizeDialog = nullptr;
 
     QPoint mCurrentPixelPos;
